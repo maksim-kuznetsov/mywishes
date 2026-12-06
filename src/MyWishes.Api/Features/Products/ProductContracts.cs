@@ -1,5 +1,8 @@
 namespace MyWishes.Api.Features.Products;
 
+/// <summary>Запрос на разрешение товара по ссылке маркетплейса.</summary>
+public sealed record ResolveProductRequest(string Url);
+
 /// <summary>
 /// Результат работы <see cref="MarketplaceResolver"/> — нормализованные и проверенные
 /// данные, готовые к записи в желание. При любой неудаче <see cref="Resolved"/> = <c>false</c>,

@@ -8,7 +8,7 @@ using Testcontainers.PostgreSql;
 namespace MyWishes.Api.Tests.Infrastructure;
 
 /// <summary>Поднимает настоящий PostgreSQL в контейнере и накатывает миграции.</summary>
-public sealed class MyWishesApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+public class MyWishesApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
 

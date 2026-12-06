@@ -8,6 +8,9 @@ using Microsoft.Extensions.FileProviders;
 using MyWishes.Api.Data;
 using MyWishes.Api.Domain;
 using MyWishes.Api.Features.Auth;
+using MyWishes.Api.Features.Products;
+using MyWishes.Api.Features.Products.Http;
+using MyWishes.Api.Features.Products.Resolvers;
 using MyWishes.Api.Features.Public;
 using MyWishes.Api.Features.Reservations;
 using MyWishes.Api.Features.Uploads;
@@ -107,6 +110,7 @@ builder.Services.AddRateLimiter(options =>
     var publicLimit = disabled ? int.MaxValue : 100;
     var authLimit = disabled ? int.MaxValue : 10;
     var uploadsLimit = disabled ? int.MaxValue : 20;
+    var productsLimit = disabled ? int.MaxValue : 30;
 
     options.AddPolicy("public", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(Partition(httpContext), _ => Window(publicLimit)));
@@ -114,7 +118,35 @@ builder.Services.AddRateLimiter(options =>
         RateLimitPartition.GetFixedWindowLimiter(Partition(httpContext), _ => Window(authLimit)));
     options.AddPolicy("uploads", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(Partition(httpContext), _ => Window(uploadsLimit)));
+    options.AddPolicy("products", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(Partition(httpContext), _ => Window(productsLimit)));
 });
+
+// Резолвинг товаров маркетплейсов: один именованный HttpClient с SSRF-защитой и без
+// авто-редиректов, поверх него — адаптер под каждый маркетплейс, плюс кэш в памяти.
+builder.Services
+    .AddHttpClient("products", client =>
+    {
+        client.Timeout = TimeSpan.FromSeconds(5);
+        client.DefaultRequestHeaders.UserAgent.ParseAdd(
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
+    })
+    .ConfigurePrimaryHttpMessageHandler(() =>
+    {
+        // SsrfGuardHandler удалён в Task 3: защита ставится через ConnectCallback на самом handler.
+        var handler = new SocketsHttpHandler { AllowAutoRedirect = false };
+        SsrfGuard.Configure(handler);
+        return handler;
+    });
+
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<IProductResolver>(sp =>
+    new WildberriesResolver(sp.GetRequiredService<IHttpClientFactory>().CreateClient("products")));
+builder.Services.AddSingleton<IProductResolver>(sp =>
+    new OzonResolver(sp.GetRequiredService<IHttpClientFactory>().CreateClient("products")));
+builder.Services.AddSingleton<IProductResolver>(sp =>
+    new YandexMarketResolver(sp.GetRequiredService<IHttpClientFactory>().CreateClient("products")));
+builder.Services.AddSingleton<MarketplaceResolver>();
 
 // Enum'ы в JSON — строками ("Birthday", "Unlisted"), удобнее для SPA.
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -179,6 +211,13 @@ app.MapWishItemEndpoints();
 app.MapPublicEndpoints();
 app.MapReservationEndpoints();
 app.MapUploadEndpoints();
+
+// Аварийный выключатель: при Resolvers:Enabled=false эндпоинт не регистрируется вовсе → 404,
+// фронт прячет кнопку импорта. Позволяет отключить фичу без деплоя.
+if (app.Configuration.GetValue("Resolvers:Enabled", true))
+{
+    app.MapProductEndpoints();
+}
 
 app.Run();
 
