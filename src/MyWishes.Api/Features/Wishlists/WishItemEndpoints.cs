@@ -63,6 +63,7 @@ public static class WishItemEndpoints
     private static Task<WishItem?> FindOwnedAsync(AppDbContext db, Guid itemId, Guid userId) =>
         db.WishItems
             .Include(item => item.Wishlist)
+            .Include(item => item.Reservation)
             .FirstOrDefaultAsync(item => item.Id == itemId && item.Wishlist!.OwnerId == userId);
 
     private static IResult NotFound() =>
