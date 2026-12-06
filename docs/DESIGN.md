@@ -182,11 +182,15 @@ PUT    /api/wishlists/{id}/items/order   {itemIds: [...]}
 ```
 POST   /api/uploads/images   multipart/form-data (file) → { url }
 ```
-- Файл валидируется по MIME и размеру (по умолчанию ≤ 5 МБ), пересохраняется с
-  сгенерированным именем, при необходимости режется по длинной стороне (ImageSharp).
+- Файл валидируется по сигнатуре (магическим байтам: JPEG/PNG/WebP/GIF) и размеру (≤ 5 МБ),
+  пересохраняется с сгенерированным именем. Не-картинки отклоняются (`invalid_image`).
 - Физически кладётся в `storage/uploads/{yyyy}/{MM}/{guid}.{ext}`.
-- Раздаётся статикой по `/uploads/...`; путь пишется в `WishItem.ImageUrl`.
+- Раздаётся статикой по `/uploads/...` с `X-Content-Type-Options: nosniff` и долгим кэшем;
+  путь пишется в `WishItem.ImageUrl`.
 - `storage/` исключается из git; в docker — монтируемый volume.
+- **Почему без ресайза**: ImageSharp 3.x требует платную лицензию для Release, а 2.x имеет
+  открытые CVE. Поэтому серверная обработка не тянет стороннюю библиотеку. Если понадобится
+  ресайз/авто-ориентация — добавим `SkiaSharp` (MIT) или `PhotoSauce.MagicScaler` (MIT).
 
 ### Public (guest, no auth)
 ```

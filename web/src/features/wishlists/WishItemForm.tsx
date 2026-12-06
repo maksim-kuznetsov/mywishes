@@ -1,6 +1,9 @@
-import { useForm } from 'react-hook-form'
+import { useState, type ChangeEvent } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
+import { apiErrorMessage } from '@/lib/errorText'
+import { uploadImage } from '@/features/uploads/api'
 import { priorities } from './types'
 import { wishItemFormSchema, type WishItemFormValues } from './forms'
 
@@ -28,11 +31,36 @@ export function WishItemForm({
   const {
     register,
     handleSubmit,
+    control,
+    setValue,
     formState: { errors },
   } = useForm<WishItemFormValues>({
     resolver: zodResolver(wishItemFormSchema),
     defaultValues,
   })
+
+  const [uploading, setUploading] = useState(false)
+  const [uploadError, setUploadError] = useState<string | null>(null)
+  const imageUrl = useWatch({ control, name: 'imageUrl' })
+
+  const onFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) {
+      return
+    }
+
+    setUploading(true)
+    setUploadError(null)
+    try {
+      const { url } = await uploadImage(file)
+      setValue('imageUrl', url, { shouldDirty: true })
+    } catch (submitError) {
+      setUploadError(apiErrorMessage(submitError, t))
+    } finally {
+      setUploading(false)
+    }
+  }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3" noValidate>
@@ -49,26 +77,42 @@ export function WishItemForm({
         </label>
 
         <label className="flex flex-col gap-1 text-sm">
-          <span>{t('items.imageUrl')}</span>
-          <input className={fieldClass} {...register('imageUrl')} />
-        </label>
-
-        <label className="flex flex-col gap-1 text-sm">
           <span>{t('items.price')}</span>
           <input inputMode="decimal" className={fieldClass} {...register('price')} />
         </label>
-
-        <label className="flex flex-col gap-1 text-sm">
-          <span>{t('items.priority')}</span>
-          <select className={fieldClass} {...register('priority')}>
-            {priorities.map((priority) => (
-              <option key={priority} value={priority}>
-                {t(`priorities.${priority}`)}
-              </option>
-            ))}
-          </select>
-        </label>
       </div>
+
+      <label className="flex flex-col gap-1 text-sm">
+        <span>{t('items.imageUrl')}</span>
+        <input className={fieldClass} {...register('imageUrl')} />
+      </label>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="cursor-pointer rounded-app border border-border px-3 py-2 text-sm hover:bg-border/50">
+          {t('items.upload')}
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            className="hidden"
+            onChange={(event) => void onFileChange(event)}
+            disabled={uploading}
+          />
+        </label>
+        {uploading && <span className="text-xs text-muted">{t('items.uploading')}</span>}
+        {imageUrl && <img src={imageUrl} alt="" className="h-16 w-16 rounded-app object-cover" />}
+      </div>
+      {uploadError && <p className="text-xs text-accent">{uploadError}</p>}
+
+      <label className="flex flex-col gap-1 text-sm">
+        <span>{t('items.priority')}</span>
+        <select className={fieldClass} {...register('priority')}>
+          {priorities.map((priority) => (
+            <option key={priority} value={priority}>
+              {t(`priorities.${priority}`)}
+            </option>
+          ))}
+        </select>
+      </label>
 
       {error && (
         <p className="rounded-app border border-accent/40 bg-accent/10 px-3 py-2 text-xs text-accent">
@@ -79,7 +123,7 @@ export function WishItemForm({
       <div className="flex gap-2">
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || uploading}
           className="rounded-app bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
         >
           {submitLabel}

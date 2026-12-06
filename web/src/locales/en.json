@@ -78,6 +78,8 @@
     "description": "Description",
     "url": "Product link",
     "imageUrl": "Image (URL)",
+    "upload": "Upload file",
+    "uploading": "Uploading…",
     "price": "Price",
     "priority": "Priority",
     "free": "Available",

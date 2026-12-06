@@ -8,6 +8,7 @@ using MyWishes.Api.Domain;
 using MyWishes.Api.Features.Auth;
 using MyWishes.Api.Features.Public;
 using MyWishes.Api.Features.Reservations;
+using MyWishes.Api.Features.Uploads;
 using MyWishes.Api.Features.Wishlists;
 using Serilog;
 using System.Text.Json.Serialization;
@@ -110,6 +111,12 @@ app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(uploadsPath),
     RequestPath = "/uploads",
+    OnPrepareResponse = context =>
+    {
+        // Не даём браузеру «додумывать» тип файла; кэшируем неизменяемые имена.
+        context.Context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        context.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+    },
 });
 
 app.UseSerilogRequestLogging();
@@ -126,6 +133,7 @@ app.MapWishlistEndpoints();
 app.MapWishItemEndpoints();
 app.MapPublicEndpoints();
 app.MapReservationEndpoints();
+app.MapUploadEndpoints();
 
 app.Run();
 

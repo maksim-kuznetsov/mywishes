@@ -1,14 +1,16 @@
 import { createBrowserRouter } from 'react-router-dom'
 import { Layout } from '@/app/Layout'
+import {
+  DashboardPage,
+  LandingPage,
+  LoginPage,
+  ManageReservationPage,
+  NotFoundPage,
+  PublicWishlistPage,
+  RegisterPage,
+  WishlistEditorPage,
+} from '@/app/lazyPages'
 import { RequireAuth } from '@/features/auth/RequireAuth'
-import { DashboardPage } from '@/pages/DashboardPage'
-import { LandingPage } from '@/pages/LandingPage'
-import { LoginPage } from '@/pages/LoginPage'
-import { ManageReservationPage } from '@/pages/ManageReservationPage'
-import { NotFoundPage } from '@/pages/NotFoundPage'
-import { PublicWishlistPage } from '@/pages/PublicWishlistPage'
-import { RegisterPage } from '@/pages/RegisterPage'
-import { WishlistEditorPage } from '@/pages/WishlistEditorPage'
 
 export const router = createBrowserRouter([
   {

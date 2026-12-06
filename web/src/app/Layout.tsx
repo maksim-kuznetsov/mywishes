@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { Link, Outlet } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
@@ -55,7 +56,9 @@ export function Layout() {
       </header>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-        <Outlet />
+        <Suspense fallback={<p className="py-16 text-center text-sm text-muted">{t('common.loading')}</p>}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <footer className="border-t border-border py-6 text-center text-xs text-muted">

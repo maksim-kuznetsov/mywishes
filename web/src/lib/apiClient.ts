@@ -48,6 +48,23 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
   return send<T>(path, options, true)
 }
 
+/** Загрузка файла (multipart/form-data) с antiforgery-токеном. */
+export async function apiUpload<T>(path: string, form: FormData): Promise<T> {
+  const response = await fetch(`${API_BASE}${path}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'X-CSRF-TOKEN': csrfToken ?? (await fetchCsrfToken()) },
+    body: form,
+  })
+
+  if (!response.ok) {
+    const { code, message, fields } = await parseError(response)
+    throw new ApiError(response.status, code, message, fields)
+  }
+
+  return (await response.json()) as T
+}
+
 async function send<T>(path: string, options: ApiFetchOptions, allowRetry: boolean): Promise<T> {
   const { method = 'GET', body, headers, signal } = options
 
