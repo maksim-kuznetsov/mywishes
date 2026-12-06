@@ -1,0 +1,53 @@
+# Production на одной VM: PostgreSQL, API и nginx (SPA + прокси API).
+# TLS завершает внешний edge-прокси; наружу публикуется только web на LAN.
+# Запуск:  docker compose -f docker-compose.prod.yml up -d --build
+# Откат:   вернуть предыдущую ревизию кода и повторить; тома сохраняются.
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-mywishes}
+      POSTGRES_USER: ${POSTGRES_USER:-mywishes}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mywishes} -d ${POSTGRES_DB:-mywishes}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  api:
+    build:
+      context: .
+      dockerfile: src/MyWishes.Api/Dockerfile
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Database__MigrateOnStartup: "true"
+      ConnectionStrings__Default: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-mywishes};Username=${POSTGRES_USER:-mywishes};Password=${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}"
+    volumes:
+      - uploads-data:/app/storage/uploads
+      - keys-data:/app/storage/keys
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    restart: unless-stopped
+    # Публикуется только в LAN: к этому порту ходит edge-прокси.
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
+volumes:
+  postgres-data:
+  uploads-data:
+  keys-data:
