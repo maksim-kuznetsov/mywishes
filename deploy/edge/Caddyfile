@@ -1,0 +1,17 @@
+{
+	email {$ACME_EMAIL}
+	https_port 8443
+}
+
+{$DOSKA_DOMAIN} {
+	encode gzip
+	reverse_proxy {$DOSKA_UPSTREAM} {
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Forwarded-Host {hostport}
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+	}
+}
