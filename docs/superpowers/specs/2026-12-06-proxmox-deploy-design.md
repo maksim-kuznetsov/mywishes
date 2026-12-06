@@ -248,7 +248,8 @@ if (app.Configuration.GetValue("Database:MigrateOnStartup", false))
 ## 12. Риски и их обработка
 
 - **Сертификат не выпускается.** Причина обычно: A-запись не обновилась, порт 80 не доходит
-  до edge, или лимиты Let's Encrypt. Диагностика: `docker/caddy logs`. DNS-API нет, поэтому
+  до edge, или лимиты Let's Encrypt. Диагностика: `journalctl -u caddy -f` (Caddy на edge
+  работает нативно, не в docker). DNS-API нет, поэтому
   HTTP-01 — единственный путь; порт 80 обязателен.
 - **Миграция падает и блокирует старт.** Смотреть `compose logs api`; временно
   `Database:MigrateOnStartup=false` и накатить вручную.
