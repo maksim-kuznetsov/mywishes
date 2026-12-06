@@ -6,19 +6,22 @@ describe('Конфигурация деплоя', () => {
     const compose = read('docker-compose.prod.yml')
     const apiBlock = / {2}api:\r?\n([\s\S]*?)\r?\n {2}web:/.exec(compose)?.[1] ?? ''
 
-    expect(compose).toContain('postgres:')
-    expect(compose).toContain('api:')
-    expect(compose).toContain('web:')
+    expect(compose).toMatch(/^ {2}postgres:/m)
+    expect(compose).toMatch(/^ {2}api:/m)
+    expect(compose).toMatch(/^ {2}web:/m)
     expect(compose).not.toContain('caddy:')
     expect(compose).toContain('ConnectionStrings__Default')
     expect(compose).toContain('Database__MigrateOnStartup: "true"')
+    expect(apiBlock).not.toBe('')
     expect(apiBlock).not.toMatch(/^ {4}ports:/m)
   })
 
   it('публикует web только на LAN-порт и монтирует keys-volume', () => {
     const compose = read('docker-compose.prod.yml')
+    const webBlock = / {2}web:\r?\n([\s\S]*?)\r?\nvolumes:/.exec(compose)?.[1] ?? ''
 
-    expect(compose).toContain('"8080:80"')
+    expect(webBlock).not.toBe('')
+    expect(webBlock).toContain('"8080:80"')
     expect(compose).toContain('keys-data:/app/storage/keys')
     expect(compose).toContain('uploads-data:/app/storage/uploads')
   })
@@ -33,13 +36,19 @@ describe('Конфигурация деплоя', () => {
     expect(nginx).toContain('location = /health')
   })
 
-  it('edge терминирует HTTPS на порту 8443', () => {
-    expect(read('deploy/edge/Caddyfile')).toContain('https_port 8443')
+  it('edge Caddyfile: глобальный HTTPS на 8443 и reverse_proxy-сайт', () => {
+    const caddy = read('deploy/edge/Caddyfile')
+
+    expect(caddy).toContain('https_port 8443')
+    expect(caddy).toContain('reverse_proxy')
   })
 
   it('не хранит реальный пароль и описывает откат', () => {
+    const deploy = read('deploy/DEPLOY.md')
+
     expect(read('.env.example')).toContain('POSTGRES_PASSWORD=change-me')
-    expect(read('deploy/DEPLOY.md')).toContain('Откат')
+    expect(deploy).toContain('git checkout')
+    expect(deploy).toContain('up -d --build')
     expect(read('deploy/release.sh')).toContain('git -C "$ROOT_DIR" pull')
   })
 })
