@@ -219,18 +219,22 @@ public static class WishlistEndpoints
             return NotFound();
         }
 
-        var positions = new Dictionary<Guid, int>();
-        for (var index = 0; index < request.ItemIds.Count; index++)
+        if (request.ItemIds.Any(id => wishlist.Items.All(item => item.Id != id)))
         {
-            positions[request.ItemIds[index]] = index;
+            return ApiError.Of(StatusCodes.Status400BadRequest, "validation_failed", "Unknown wish item id.");
         }
 
-        foreach (var item in wishlist.Items)
+        for (var index = 0; index < request.ItemIds.Count; index++)
         {
-            if (positions.TryGetValue(item.Id, out var order))
-            {
-                item.SortOrder = order;
-            }
+            wishlist.Items.First(item => item.Id == request.ItemIds[index]).SortOrder = index;
+        }
+
+        var nextOrder = request.ItemIds.Count;
+        foreach (var item in wishlist.Items
+                     .Where(item => !request.ItemIds.Contains(item.Id))
+                     .OrderBy(item => item.SortOrder))
+        {
+            item.SortOrder = nextOrder++;
         }
 
         wishlist.UpdatedAt = DateTimeOffset.UtcNow;

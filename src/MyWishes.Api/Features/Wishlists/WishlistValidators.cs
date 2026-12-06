@@ -83,7 +83,11 @@ public sealed class ReorderItemsRequestValidator : AbstractValidator<ReorderItem
 {
     public ReorderItemsRequestValidator()
     {
-        RuleFor(x => x.ItemIds).NotNull();
+        RuleFor(x => x.ItemIds).NotNull().NotEmpty();
+        RuleFor(x => x.ItemIds)
+            .Must(ids => ids.Distinct().Count() == ids.Count)
+            .When(x => x.ItemIds is not null)
+            .WithMessage("ItemIds must be unique.");
     }
 }
 
