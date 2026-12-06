@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Выпуск production на VM: бэкап → git pull → пересборка → ожидание /health → откат.
+# Откат возвращает только код: миграции БД не откатываются, для отката данных
+# используйте deploy/restore.sh с бэкапом, сделанным перед выпуском.
 # Подключается к _common.sh; параметры compose берутся из <корень>/.env.
 # Параметры: HEALTH_TIMEOUT (по умолчанию 180) — секунд ожидания готовности,
 #            WEB_PORT (по умолчанию 8080) — LAN-порт web-контейнера,
@@ -13,6 +15,7 @@ WEB_PORT="${WEB_PORT:-8080}"
 health_internal="http://127.0.0.1:${WEB_PORT}/health"
 
 prev_rev="$(git -C "$ROOT_DIR" rev-parse --short HEAD)"
+backup_db=""
 
 wait_healthy() {
     local url="$1"
@@ -33,20 +36,35 @@ rollback() {
     local branch
     branch="$(git -C "$ROOT_DIR" symbolic-ref --short -q HEAD || true)"
     echo "Откат к $prev_rev …" >&2
+    echo "ВНИМАНИЕ: откат возвращает только код. Миграции БД не откатываются." >&2
+    if [[ -n "$backup_db" ]]; then
+        echo "Бэкап БД, сделанный перед выпуском: $backup_db" >&2
+        echo "Ручной откат БД (ПЕРЕЗАПИШЕТ данные): bash deploy/restore.sh $backup_db" >&2
+    fi
     git -C "$ROOT_DIR" checkout "$prev_rev"
     # nginx кеширует IP upstream api при старте: после пересборки api нужно
     # перезапустить web, иначе health-проверка увидит устаревший адрес (502).
     compose up -d --build
     compose restart web
-    echo "Откат завершён: $prev_rev" >&2
+    # Возвращаем рабочее дерево на ветку: иначе останется detached HEAD и следующий
+    # git pull --ff-only упадёт. Образы уже собраны из $prev_rev и остаются такими
+    # до следующего выпуска.
     if [[ -n "$branch" ]]; then
-        echo "Для возврата на ветку: git -C \"$ROOT_DIR\" checkout $branch" >&2
+        git -C "$ROOT_DIR" checkout "$branch" >&2
+        echo "Рабочее дерево возвращено на ветку $branch; образы — из $prev_rev." >&2
     fi
+    echo "Откат завершён: $prev_rev" >&2
 }
 
 if [[ "${SKIP_BACKUP:-0}" != "1" ]]; then
     echo "Бэкап перед выпуском"
-    bash "$ROOT_DIR/deploy/backup.sh"
+    backup_output="$(bash "$ROOT_DIR/deploy/backup.sh")"
+    echo "$backup_output"
+    backup_db="$(grep -Eo '[^[:space:]]*db-[0-9]{8}-[0-9]{6}\.sql\.gz' <<<"$backup_output" | tail -n1 || true)"
+    if [[ -n "$backup_db" ]]; then
+        echo "Бэкап БД: $backup_db"
+        echo "Ручной откат БД: bash deploy/restore.sh $backup_db"
+    fi
 else
     echo "SKIP_BACKUP=1 — бэкап пропущен"
 fi
