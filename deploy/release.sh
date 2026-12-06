@@ -30,6 +30,8 @@ wait_healthy() {
 }
 
 rollback() {
+    local branch
+    branch="$(git -C "$ROOT_DIR" symbolic-ref --short -q HEAD || true)"
     echo "Откат к $prev_rev …" >&2
     git -C "$ROOT_DIR" checkout "$prev_rev"
     # nginx кеширует IP upstream api при старте: после пересборки api нужно
@@ -37,6 +39,9 @@ rollback() {
     compose up -d --build
     compose restart web
     echo "Откат завершён: $prev_rev" >&2
+    if [[ -n "$branch" ]]; then
+        echo "Для возврата на ветку: git -C \"$ROOT_DIR\" checkout $branch" >&2
+    fi
 }
 
 if [[ "${SKIP_BACKUP:-0}" != "1" ]]; then
@@ -74,7 +79,9 @@ fi
 
 if [[ -n "${PUBLIC_BASE:-}" ]]; then
     echo "Внешняя проверка: $PUBLIC_BASE/health"
-    curl -fsS -o /dev/null "$PUBLIC_BASE/health"
+    if ! curl -fsS --max-time 10 -o /dev/null "$PUBLIC_BASE/health"; then
+        echo "Предупреждение: внешняя проверка $PUBLIC_BASE/health не удалась." >&2
+    fi
 else
     echo "PUBLIC_BASE не задан — внешняя проверка пропущена." >&2
 fi
