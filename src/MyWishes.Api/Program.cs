@@ -154,14 +154,20 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
 });
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 var app = builder.Build();
 
-// За TLS-терминирующим прокси берём реальный proto/IP из X-Forwarded-*,
-// чтобы cookie получала флаг Secure, а rate limiter считал по клиентскому IP.
-app.UseForwardedHeaders(new ForwardedHeadersOptions
-{
-    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
-});
+// За TLS-терминирующим прокси (edge Caddy + nginx) берём реальный proto/IP из
+// X-Forwarded-*, чтобы cookie получала флаг Secure, а rate limiter считал по клиентскому IP.
+// Порт API наружу не публикуется — его достаёт только web из сети compose,
+// поэтому доверяем любому прокси.
+app.UseForwardedHeaders();
 
 if (!app.Environment.IsDevelopment())
 {
