@@ -18,12 +18,13 @@ const emptyValues: WishlistFormValues = {
 
 export function DashboardPage() {
   const { t } = useTranslation()
-  const { data, isLoading } = useWishlists()
+  const { data, isLoading, error: loadError } = useWishlists()
   const createMutation = useCreateWishlist()
   const deleteMutation = useDeleteWishlist()
 
   const [showForm, setShowForm] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [listError, setListError] = useState<string | null>(null)
 
   const handleCreate = async (values: WishlistFormValues) => {
     setError(null)
@@ -39,7 +40,12 @@ export function DashboardPage() {
     if (!window.confirm(t('dashboard.confirmDelete'))) {
       return
     }
-    await deleteMutation.mutateAsync(id)
+    setListError(null)
+    try {
+      await deleteMutation.mutateAsync(id)
+    } catch (submitError) {
+      setListError(apiErrorMessage(submitError, t))
+    }
   }
 
   return (
@@ -69,12 +75,22 @@ export function DashboardPage() {
 
       {isLoading ? (
         <p className="text-center text-sm text-muted">{t('common.loading')}</p>
+      ) : loadError ? (
+        <p className="rounded-app border border-dashed border-accent/40 p-8 text-center text-sm text-accent">
+          {apiErrorMessage(loadError, t)}
+        </p>
       ) : !data || data.length === 0 ? (
         <p className="rounded-app border border-dashed border-border p-8 text-center text-sm text-muted">
           {t('dashboard.empty')}
         </p>
       ) : (
-        <ul className="flex flex-col gap-4">
+        <>
+          {listError && (
+            <p className="rounded-app border border-accent/40 bg-accent/10 px-3 py-2 text-xs text-accent">
+              {listError}
+            </p>
+          )}
+          <ul className="flex flex-col gap-4">
           {data.map((list) => (
             <li key={list.id} className="rounded-app border border-border bg-card p-5">
               <div className="flex items-start justify-between gap-4">
@@ -90,8 +106,10 @@ export function DashboardPage() {
                     {list.birthdayDate ? ` · ${list.birthdayDate}` : ''}
                   </p>
                   <p className="mt-2 text-xs text-muted">
-                    {t('dashboard.itemsCount', { count: list.itemCount })} ·{' '}
-                    {t('dashboard.reservedCount', { count: list.reservedCount })}
+                    {t('dashboard.itemsCount', { count: list.itemCount })}
+                    {!list.hideReservationsFromOwner && (
+                      <> · {t('dashboard.reservedCount', { count: list.reservedCount })}</>
+                    )}
                   </p>
                   <p className="mt-1 break-all text-xs text-muted">{publicUrl(list.slug)}</p>
                 </div>
@@ -114,7 +132,8 @@ export function DashboardPage() {
               </div>
             </li>
           ))}
-        </ul>
+          </ul>
+        </>
       )}
     </div>
   )
