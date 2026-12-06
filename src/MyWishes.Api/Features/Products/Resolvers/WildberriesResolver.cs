@@ -1,0 +1,83 @@
+using MyWishes.Api.Features.Products.Http;
+
+namespace MyWishes.Api.Features.Products.Resolvers;
+
+/// <summary>
+/// Резолвер Wildberries: сначала пробует публичное card-API (<c>card.wb.ru</c>) по цифровому
+/// id, при неудаче падает обратно на разбор HTML страницы-источника (OpenGraph/JSON-LD).
+/// </summary>
+public sealed class WildberriesResolver(HttpClient http) : IProductResolver
+{
+    private const int MaxBytes = 2 * 1024 * 1024;
+
+    public Marketplace Marketplace => Marketplace.Wildberries;
+
+    public async Task<ProductInfo?> ResolveAsync(string productId, Uri source, CancellationToken ct)
+    {
+        // card-API принимает только числовой nm; нечисловой id — сразу null.
+        if (!IsNumeric(productId))
+        {
+            return null;
+        }
+
+        var fromApi = await TryCardApiAsync(productId, ct);
+        if (fromApi is not null)
+        {
+            return fromApi;
+        }
+
+        return await TryPageAsync(source, ct);
+    }
+
+    private async Task<ProductInfo?> TryCardApiAsync(string productId, CancellationToken ct)
+    {
+        var uri = new Uri(
+            $"https://card.wb.ru/cards/v2/detail?appType=1&curr=rub&spp=30&dest=-1257786&nm={productId}");
+
+        try
+        {
+            using var response = await http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, ct);
+            if (!response.IsSuccessStatusCode)
+            {
+                return null;
+            }
+
+            var json = await LimitedRead.AsStringAsync(response.Content, MaxBytes, ct);
+            return WildberriesParser.Parse(json);
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
+        catch (TaskCanceledException)
+        {
+            return null;
+        }
+    }
+
+    private async Task<ProductInfo?> TryPageAsync(Uri source, CancellationToken ct)
+    {
+        try
+        {
+            using var response = await http.GetAsync(source, HttpCompletionOption.ResponseHeadersRead, ct);
+            if (!response.IsSuccessStatusCode)
+            {
+                return null;
+            }
+
+            var html = await LimitedRead.AsStringAsync(response.Content, MaxBytes, ct);
+            return OpenGraphReader.Parse(html);
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
+        catch (TaskCanceledException)
+        {
+            return null;
+        }
+    }
+
+    private static bool IsNumeric(string value) =>
+        value.Length > 0 && value.All(char.IsAsciiDigit);
+}
