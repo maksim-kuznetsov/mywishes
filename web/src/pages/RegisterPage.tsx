@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { authErrorMessage } from '@/features/auth/errorMessage'
+import { ApiError } from '@/lib/apiClient'
 
 const schema = z.object({
   displayName: z.string().min(1).max(100),
@@ -19,11 +20,12 @@ export function RegisterPage() {
   const { t } = useTranslation()
   const { register: registerUser } = useAuth()
   const navigate = useNavigate()
-  const [error, setError] = useState<string | null>(null)
+  const [formError, setFormError] = useState<string | null>(null)
 
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -31,12 +33,19 @@ export function RegisterPage() {
   })
 
   const onSubmit = async (values: FormValues) => {
-    setError(null)
+    setFormError(null)
     try {
       await registerUser(values)
       navigate('/app', { replace: true })
     } catch (submitError) {
-      setError(authErrorMessage(submitError, t))
+      // Сервер отдаёт причину по полям — показываем её рядом с соответствующим полем.
+      if (submitError instanceof ApiError && submitError.fields) {
+        for (const [field, messages] of Object.entries(submitError.fields)) {
+          setError(field as keyof FormValues, { type: 'server', message: messages.join(' ') })
+        }
+      } else {
+        setFormError(authErrorMessage(submitError, t))
+      }
     }
   }
 
@@ -78,13 +87,15 @@ export function RegisterPage() {
             {...register('password')}
           />
           {errors.password && (
-            <span className="text-xs text-accent">{t('auth.passwordHint')}</span>
+            <span className="text-xs text-accent">
+              {errors.password.type === 'server' ? t('auth.passwordHint') : errors.password.message}
+            </span>
           )}
         </label>
 
-        {error && (
+        {formError && (
           <p className="rounded-app border border-accent/40 bg-accent/10 px-3 py-2 text-xs text-accent">
-            {error}
+            {formError}
           </p>
         )}
 
