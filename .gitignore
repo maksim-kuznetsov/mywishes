@@ -488,3 +488,10 @@ src/MyWishes.Api/storage/uploads/*
 # Local env
 .env
 .env.local
+
+# Playwright (e2e)
+e2e/test-results/
+e2e/playwright-report/
+e2e/blob-report/
+e2e/.playwright/
+e2e/playwright/.cache/
