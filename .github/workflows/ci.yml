@@ -91,6 +91,8 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'MyWishes.slnx') }}
           restore-keys: nuget-${{ runner.os }}-
+      - name: Restore .NET packages
+        run: dotnet restore MyWishes.slnx
       - name: Restore .NET tools
         run: dotnet tool restore
       - name: Apply migrations
