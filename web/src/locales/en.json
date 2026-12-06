@@ -26,10 +26,20 @@
     "email": "Email",
     "password": "Password",
     "displayName": "Display name",
+    "passwordHint": "At least 8 characters, one uppercase letter and one symbol.",
     "submitLogin": "Sign in",
     "submitRegister": "Create account",
     "haveAccount": "Already have an account?",
-    "noAccount": "No account yet?"
+    "noAccount": "No account yet?",
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "invalid_credentials": "Invalid email or password.",
+      "email_taken": "An account with this email already exists.",
+      "locked_out": "The account is temporarily locked.",
+      "registration_failed": "Could not create the account. Check the password requirements.",
+      "validation_failed": "Please check the form fields.",
+      "antiforgery_failed": "Your session expired. Please reload and try again."
+    }
   },
   "dashboard": {
     "title": "My lists",

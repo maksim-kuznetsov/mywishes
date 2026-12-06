@@ -2,9 +2,11 @@ import { Link, Outlet } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { ThemeSwitcher } from '@/components/ThemeSwitcher'
+import { useAuth } from '@/features/auth/AuthProvider'
 
 export function Layout() {
   const { t } = useTranslation()
+  const { user, isLoading, logout } = useAuth()
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -20,15 +22,34 @@ export function Layout() {
           <nav className="flex items-center gap-2 text-sm">
             <LanguageSwitcher />
             <ThemeSwitcher />
-            <Link to="/login" className="rounded-app px-3 py-1.5 hover:bg-border/50">
-              {t('nav.login')}
-            </Link>
-            <Link
-              to="/register"
-              className="rounded-app bg-primary px-3 py-1.5 text-primary-foreground hover:opacity-90"
-            >
-              {t('nav.register')}
-            </Link>
+
+            {isLoading ? null : user ? (
+              <>
+                <Link to="/app" className="rounded-app px-3 py-1.5 hover:bg-border/50">
+                  {t('nav.dashboard')}
+                </Link>
+                <span className="hidden text-muted sm:inline">{user.displayName}</span>
+                <button
+                  type="button"
+                  onClick={() => void logout()}
+                  className="rounded-app border border-border px-3 py-1.5 hover:bg-border/50"
+                >
+                  {t('nav.logout')}
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="rounded-app px-3 py-1.5 hover:bg-border/50">
+                  {t('nav.login')}
+                </Link>
+                <Link
+                  to="/register"
+                  className="rounded-app bg-primary px-3 py-1.5 text-primary-foreground hover:opacity-90"
+                >
+                  {t('nav.register')}
+                </Link>
+              </>
+            )}
           </nav>
         </div>
       </header>

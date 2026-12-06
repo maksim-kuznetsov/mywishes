@@ -1,18 +1,26 @@
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
+import { useAuth } from '@/features/auth/AuthProvider'
+import { authErrorMessage } from '@/features/auth/errorMessage'
 
 const schema = z.object({
   email: z.email(),
-  password: z.string().min(8),
+  password: z.string().min(1),
 })
 
 type FormValues = z.infer<typeof schema>
 
 export function LoginPage() {
   const { t } = useTranslation()
+  const { login } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [error, setError] = useState<string | null>(null)
+
   const {
     register,
     handleSubmit,
@@ -23,8 +31,14 @@ export function LoginPage() {
   })
 
   const onSubmit = async (values: FormValues) => {
-    // TODO(Этап 1): POST /api/auth/login
-    console.info('login', values)
+    setError(null)
+    try {
+      await login(values)
+      const from = (location.state as { from?: string } | null)?.from ?? '/app'
+      navigate(from, { replace: true })
+    } catch (submitError) {
+      setError(authErrorMessage(submitError, t))
+    }
   }
 
   return (
@@ -53,6 +67,12 @@ export function LoginPage() {
           />
           {errors.password && <span className="text-xs text-accent">{errors.password.message}</span>}
         </label>
+
+        {error && (
+          <p className="rounded-app border border-accent/40 bg-accent/10 px-3 py-2 text-xs text-accent">
+            {error}
+          </p>
+        )}
 
         <button
           type="submit"
