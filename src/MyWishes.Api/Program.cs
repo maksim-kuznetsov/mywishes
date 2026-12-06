@@ -7,6 +7,7 @@ using MyWishes.Api.Data;
 using MyWishes.Api.Domain;
 using MyWishes.Api.Features.Auth;
 using MyWishes.Api.Features.Public;
+using MyWishes.Api.Features.Reservations;
 using MyWishes.Api.Features.Wishlists;
 using Serilog;
 using System.Text.Json.Serialization;
@@ -124,6 +125,7 @@ app.MapAuthEndpoints();
 app.MapWishlistEndpoints();
 app.MapWishItemEndpoints();
 app.MapPublicEndpoints();
+app.MapReservationEndpoints();
 
 app.Run();
 

@@ -134,8 +134,22 @@
     "title": "Your reservation",
     "cancel": "Cancel reservation",
     "markPurchased": "Mark as purchased",
+    "status": "Status",
+    "forItem": "Gift: {{title}}",
+    "listTitle": "List: {{title}}",
+    "notFound": "Reservation not found",
     "statusReserved": "Reserved",
     "statusPurchased": "Purchased"
+  },
+  "reservations": {
+    "name": "Your name",
+    "note": "Note (optional)",
+    "confirmCancel": "Cancel the reservation? The item becomes available again.",
+    "cancelled": "Reservation cancelled.",
+    "errors": {
+      "already_reserved": "Someone has already taken this item.",
+      "not_found": "Reservation not found."
+    }
   },
   "common": {
     "loading": "Loading…",

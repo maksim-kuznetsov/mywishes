@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/lib/apiClient'
 import { usePublicWishlist } from '@/features/public/queries'
-import type { PublicWishItem } from '@/features/public/types'
+import { ReserveControl } from '@/features/reservations/ReserveControl'
 
 const themeClasses: Record<string, string> = {
   minimalism: '',
@@ -34,25 +34,10 @@ function formatPrice(price: number, currency: string): string {
   }
 }
 
-function ReserveButton({ item, onNotify }: { item: PublicWishItem; onNotify: () => void }) {
-  const { t } = useTranslation()
-  return (
-    <button
-      type="button"
-      disabled={item.isReserved}
-      onClick={onNotify}
-      className="mt-auto rounded-app bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-    >
-      {item.isReserved ? t('items.reserved') : t('publicPage.reserve')}
-    </button>
-  )
-}
-
 export function PublicWishlistPage() {
   const { t } = useTranslation()
   const { slug = '' } = useParams<{ slug: string }>()
   const { data, isLoading, error } = usePublicWishlist(slug)
-  const [notice, setNotice] = useState(false)
 
   useNoindex(data?.visibility === 'Unlisted')
 
@@ -147,13 +132,11 @@ export function PublicWishlistPage() {
                 )}
               </div>
 
-              <ReserveButton item={item} onNotify={() => setNotice(true)} />
+              <ReserveControl item={item} />
             </li>
           ))}
         </ul>
       )}
-
-      {notice && <p className="mt-6 text-center text-sm text-muted">{t('publicPage.comingSoon')}</p>}
     </div>
   )
 }

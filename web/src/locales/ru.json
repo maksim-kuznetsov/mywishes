@@ -136,8 +136,22 @@
     "title": "Ваша бронь",
     "cancel": "Отменить бронь",
     "markPurchased": "Отметить «куплено»",
+    "status": "Статус",
+    "forItem": "Подарок: {{title}}",
+    "listTitle": "Список: {{title}}",
+    "notFound": "Бронь не найдена",
     "statusReserved": "Зарезервировано",
     "statusPurchased": "Куплено"
+  },
+  "reservations": {
+    "name": "Ваше имя",
+    "note": "Заметка (необязательно)",
+    "confirmCancel": "Отменить бронь? Позиция снова станет свободной.",
+    "cancelled": "Бронь отменена.",
+    "errors": {
+      "already_reserved": "Эту позицию уже кто-то занял.",
+      "not_found": "Бронь не найдена."
+    }
   },
   "common": {
     "loading": "Загрузка…",

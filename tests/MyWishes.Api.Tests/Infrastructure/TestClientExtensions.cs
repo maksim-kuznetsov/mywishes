@@ -39,6 +39,14 @@ public static class TestClientExtensions
         return await client.SendAsync(request);
     }
 
+    public static async Task<HttpResponseMessage> PatchJsonAsync(this HttpClient client, string url, object body)
+    {
+        var token = await client.GetCsrfTokenAsync();
+        var request = new HttpRequestMessage(HttpMethod.Patch, url) { Content = JsonContent.Create(body) };
+        request.Headers.Add("X-CSRF-TOKEN", token);
+        return await client.SendAsync(request);
+    }
+
     public static async Task<HttpResponseMessage> DeleteWithCsrfAsync(this HttpClient client, string url)
     {
         var token = await client.GetCsrfTokenAsync();

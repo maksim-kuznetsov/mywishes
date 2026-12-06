@@ -161,6 +161,7 @@ public static class WishlistEndpoints
 
         var items = await db.WishItems
             .Where(item => item.WishlistId == id)
+            .Include(item => item.Reservation)
             .OrderBy(item => item.SortOrder)
             .ToListAsync();
 
@@ -243,7 +244,9 @@ public static class WishlistEndpoints
         var query = db.Wishlists.Where(wishlist => wishlist.Id == id && wishlist.OwnerId == userId);
         if (includeItems)
         {
-            query = query.Include(wishlist => wishlist.Items);
+            query = query
+                .Include(wishlist => wishlist.Items)
+                .ThenInclude(item => item.Reservation);
         }
 
         return query.FirstOrDefaultAsync();
