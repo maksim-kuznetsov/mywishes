@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using MyWishes.Api.Common;
 using MyWishes.Api.Data;
 using MyWishes.Api.Domain;
+using Npgsql;
 
 namespace MyWishes.Api.Features.Reservations;
 
@@ -34,7 +35,8 @@ public static class ReservationEndpoints
         Guid itemId,
         CreateReservationRequest request,
         HttpContext http,
-        AppDbContext db)
+        AppDbContext db,
+        ILogger<Program> logger)
     {
         var itemExists = await db.WishItems
             .AnyAsync(item => item.Id == itemId, http.RequestAborted);
@@ -71,10 +73,15 @@ public static class ReservationEndpoints
         {
             await db.SaveChangesAsync(http.RequestAborted);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception) when (IsDuplicateReservationViolation(exception))
         {
             // Гонка: уникальный индекс на WishItemId.
             return AlreadyReserved();
+        }
+        catch (DbUpdateException exception)
+        {
+            logger.LogError(exception, "Failed to create a reservation for wish item {ItemId}.", itemId);
+            throw;
         }
 
         return Results.Created(
@@ -142,6 +149,10 @@ public static class ReservationEndpoints
 
     private static IResult AlreadyReserved() =>
         ApiError.Of(StatusCodes.Status409Conflict, "already_reserved", "This item is already reserved.");
+
+    /// <summary>Нарушение уникальности <c>WishItemId</c> (гонка на бронь), а не любая ошибка БД.</summary>
+    public static bool IsDuplicateReservationViolation(DbUpdateException exception) =>
+        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 
     private static IResult NotFound() =>
         ApiError.Of(StatusCodes.Status404NotFound, "not_found", "Reservation not found.");
