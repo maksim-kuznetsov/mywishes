@@ -1,0 +1,55 @@
+using System.Net;
+using MyWishes.Api.Features.Products;
+
+namespace MyWishes.Api.Tests;
+
+public class MarketplaceUrlTests
+{
+    [Theory]
+    [InlineData("https://www.wildberries.ru/catalog/150129790/detail.aspx", Marketplace.Wildberries, "150129790")]
+    [InlineData("https://wb.ru/catalog/150129790/detail.aspx", Marketplace.Wildberries, "150129790")]
+    [InlineData("https://www.ozon.ru/product/naushniki-1234567890/", Marketplace.Ozon, "1234567890")]
+    [InlineData("https://market.yandex.ru/product--naushniki/1728212345", Marketplace.YandexMarket, "1728212345")]
+    public void TryParse_extracts_marketplace_and_id(string url, Marketplace expected, string id)
+    {
+        Assert.True(MarketplaceHosts.TryParse(url, out var marketplace, out var productId));
+        Assert.Equal(expected, marketplace);
+        Assert.Equal(id, productId);
+    }
+
+    [Theory]
+    [InlineData("https://evilwildberries.ru/catalog/1/detail.aspx")]
+    [InlineData("https://wildberries.ru.evil.com/catalog/1/detail.aspx")]
+    [InlineData("https://example.com/product/1")]
+    [InlineData("https://www.ozon.ru/category/telefony/")]
+    public void TryParse_rejects_non_marketplace_or_missing_id(string url)
+        => Assert.False(MarketplaceHosts.TryParse(url, out _, out _));
+
+    [Theory]
+    [InlineData("evilwildberries.ru", false)]
+    [InlineData("wildberries.ru.evil.com", false)]
+    [InlineData("www.wildberries.ru", true)]
+    [InlineData("wildberries.ru", true)]
+    [InlineData("market.yandex.ru", true)]
+    public void IsAllowedHost_is_label_boundary_safe(string host, bool expected)
+        => Assert.Equal(expected, MarketplaceHosts.IsAllowedHost(host));
+
+    [Theory]
+    [InlineData("127.0.0.1", true)]
+    [InlineData("10.0.0.5", true)]
+    [InlineData("192.168.1.1", true)]
+    [InlineData("169.254.169.254", true)]
+    [InlineData("100.64.0.1", true)]
+    [InlineData("8.8.8.8", false)]
+    [InlineData("151.101.1.1", false)]
+    public void NetworkGuard_blocks_private_and_reserved(string ip, bool blocked)
+        => Assert.Equal(blocked, NetworkGuard.IsPrivateOrReserved(IPAddress.Parse(ip)));
+
+    [Fact]
+    public void NetworkGuard_blocks_ipv6_loopback_and_ula()
+    {
+        Assert.True(NetworkGuard.IsPrivateOrReserved(IPAddress.Parse("::1")));
+        Assert.True(NetworkGuard.IsPrivateOrReserved(IPAddress.Parse("fc00::1")));
+        Assert.False(NetworkGuard.IsPrivateOrReserved(IPAddress.Parse("2606:4700:4700::1111")));
+    }
+}

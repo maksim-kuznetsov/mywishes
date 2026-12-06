@@ -1,0 +1,137 @@
+using System.Text.RegularExpressions;
+
+namespace MyWishes.Api.Features.Products;
+
+/// <summary>
+/// Allowlist маркетплейсов и разбор ссылок на товар. Чистая логика без сети.
+/// </summary>
+public static partial class MarketplaceHosts
+{
+    /// <summary>Разрешённые домены. Тег boundary — отдельная DNS-метка, не подстрока.</summary>
+    public static readonly IReadOnlyList<string> Allowed =
+    [
+        "wildberries.ru",
+        "wb.ru",
+        "ozon.ru",
+        "market.yandex.ru",
+    ];
+
+    private const string WildberriesDomain = "wildberries.ru";
+    private const string WildberriesAltDomain = "wb.ru";
+    private const string OzonDomain = "ozon.ru";
+    private const string YandexMarketDomain = "market.yandex.ru";
+
+    /// <summary>
+    /// true только если <paramref name="host"/> равен разрешённому домену или является
+    /// его поддоменом (host == domain или host.EndsWith("." + domain)).
+    /// </summary>
+    public static bool IsAllowedHost(string host)
+    {
+        if (string.IsNullOrWhiteSpace(host))
+        {
+            return false;
+        }
+
+        var normalized = NormalizeHost(host);
+        foreach (var domain in Allowed)
+        {
+            if (IsDomainOrSubdomain(normalized, domain))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Разбирает URL товара. Успех только для абсолютного https URL, чей хост в allowlist,
+    /// и в пути которого найден цифровой id товара. http намеренно не принимается: allowlist
+    /// маркетплейсов существует, чтобы бэкенд не стал открытым прокси (spec §5.3, §10.4).
+    /// </summary>
+    public static bool TryParse(string url, out Marketplace marketplace, out string productId)
+    {
+        marketplace = default;
+        productId = string.Empty;
+
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+        {
+            return false;
+        }
+
+        if (uri.Scheme != Uri.UriSchemeHttps)
+        {
+            return false;
+        }
+
+        if (!IsAllowedHost(uri.Host))
+        {
+            return false;
+        }
+
+        var host = NormalizeHost(uri.Host);
+        var path = uri.AbsolutePath;
+
+        if (IsDomainOrSubdomain(host, WildberriesDomain)
+            || IsDomainOrSubdomain(host, WildberriesAltDomain))
+        {
+            // Wildberries: первый цифровой сегмент сразу после /catalog/.
+            var match = WildberriesIdRegex().Match(path);
+            if (!match.Success)
+            {
+                return false;
+            }
+
+            marketplace = Marketplace.Wildberries;
+            productId = match.Groups[1].Value;
+            return true;
+        }
+
+        if (IsDomainOrSubdomain(host, OzonDomain))
+        {
+            // Ozon: последняя группа цифр в пути (/product/{slug}-{id}/).
+            var matches = DigitsRegex().Matches(path);
+            if (matches.Count == 0)
+            {
+                return false;
+            }
+
+            marketplace = Marketplace.Ozon;
+            productId = matches[^1].Value;
+            return true;
+        }
+
+        if (IsDomainOrSubdomain(host, YandexMarketDomain))
+        {
+            // Яндекс.Маркет: последний целиком цифровой сегмент пути (/product--{slug}/{id}).
+            var matches = NumericSegmentRegex().Matches(path);
+            if (matches.Count == 0)
+            {
+                return false;
+            }
+
+            marketplace = Marketplace.YandexMarket;
+            productId = matches[^1].Groups[1].Value;
+            return true;
+        }
+
+        return false;
+    }
+
+    private static string NormalizeHost(string host) =>
+        host.Trim().TrimEnd('.').ToLowerInvariant();
+
+    private static bool IsDomainOrSubdomain(string host, string domain) =>
+        host == domain
+        || host.EndsWith("." + domain, StringComparison.Ordinal);
+
+    [GeneratedRegex(@"^/catalog/(\d+)(?:/|$)", RegexOptions.CultureInvariant)]
+    private static partial Regex WildberriesIdRegex();
+
+    [GeneratedRegex(@"\d+", RegexOptions.CultureInvariant)]
+    private static partial Regex DigitsRegex();
+
+    // Совпадение только для сегмента пути, состоящего целиком из цифр.
+    [GeneratedRegex(@"/(\d+)(?=/|$)", RegexOptions.CultureInvariant)]
+    private static partial Regex NumericSegmentRegex();
+}
