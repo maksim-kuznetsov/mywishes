@@ -45,13 +45,76 @@
     "title": "Мои списки",
     "empty": "Пока нет ни одного списка.",
     "create": "Новый список",
-    "openPublic": "Публичная страница"
+    "open": "Открыть",
+    "delete": "Удалить",
+    "confirmDelete": "Удалить список? Действие необратимо.",
+    "itemsCount": "Позиций: {{count}}",
+    "reservedCount": "Занято: {{count}}"
   },
   "wishlist": {
     "editTitle": "Редактор списка",
-    "items": "Желания",
-    "addItem": "Добавить желание",
-    "reservedCount": "Занято: {{reserved}} из {{total}}"
+    "notFound": "Список не найден",
+    "settings": "Настройки",
+    "title": "Название",
+    "description": "Описание",
+    "occasion": "Повод",
+    "birthdayDate": "Дата",
+    "visibility": "Видимость",
+    "theme": "Оформление",
+    "hideReservations": "Скрывать от меня, кто что дарит",
+    "save": "Сохранить",
+    "saved": "Сохранено",
+    "share": "Публичная ссылка",
+    "copy": "Скопировать",
+    "copied": "Скопировано",
+    "regenerate": "Обновить ссылку",
+    "items": "Желания"
+  },
+  "items": {
+    "add": "Добавить желание",
+    "empty": "Пока нет желаний.",
+    "title": "Название",
+    "description": "Описание",
+    "url": "Ссылка на товар",
+    "imageUrl": "Картинка (URL)",
+    "price": "Цена",
+    "priority": "Приоритет",
+    "free": "Свободно",
+    "reserved": "Занято",
+    "edit": "Изменить",
+    "delete": "Удалить",
+    "save": "Сохранить",
+    "cancel": "Отмена",
+    "moveUp": "Выше",
+    "moveDown": "Ниже",
+    "confirmDelete": "Удалить желание?"
+  },
+  "occasions": {
+    "Birthday": "День рождения",
+    "NewYear": "Новый год",
+    "Wedding": "Свадьба",
+    "Custom": "Другое"
+  },
+  "priorities": {
+    "Low": "Низкий",
+    "Medium": "Средний",
+    "High": "Высокий",
+    "MustHave": "Обязательно"
+  },
+  "themes": {
+    "minimalism": "Минимализм",
+    "festive": "Праздничный",
+    "warm": "Тёплый"
+  },
+  "visibilities": {
+    "Unlisted": "По ссылке",
+    "Public": "Публичный (индексируется)"
+  },
+  "errors": {
+    "generic": "Что-то пошло не так. Попробуйте ещё раз.",
+    "not_found": "Не найдено.",
+    "validation_failed": "Проверьте правильность заполнения полей.",
+    "antiforgery_failed": "Сессия устарела. Обновите страницу."
   },
   "publicPage": {
     "reserve": "Я подарю",

@@ -8,7 +8,7 @@ export function PublicWishlistPage() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <span className="text-xs uppercase tracking-wide text-muted">{t('dashboard.openPublic')}</span>
+        <span className="text-xs uppercase tracking-wide text-muted">{t('wishlist.share')}</span>
         <h1 className="text-3xl font-bold">{slug}</h1>
         <p className="text-sm text-muted">{t('publicPage.reserved')}: 0</p>
       </header>

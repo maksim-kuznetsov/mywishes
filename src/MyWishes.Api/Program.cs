@@ -5,7 +5,9 @@ using Microsoft.Extensions.FileProviders;
 using MyWishes.Api.Data;
 using MyWishes.Api.Domain;
 using MyWishes.Api.Features.Auth;
+using MyWishes.Api.Features.Wishlists;
 using Serilog;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -68,6 +70,12 @@ builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddAuthorization();
 builder.Services.AddOpenApi();
 
+// Enum'ы в JSON — строками ("Birthday", "Unlisted"), удобнее для SPA.
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -94,6 +102,8 @@ app.MapGet("/health", () => Results.Ok(new { status = "ok" }))
     .WithTags("System");
 
 app.MapAuthEndpoints();
+app.MapWishlistEndpoints();
+app.MapWishItemEndpoints();
 
 app.Run();
 

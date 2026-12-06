@@ -45,13 +45,76 @@
     "title": "My lists",
     "empty": "No lists yet.",
     "create": "New list",
-    "openPublic": "Public page"
+    "open": "Open",
+    "delete": "Delete",
+    "confirmDelete": "Delete this list? This cannot be undone.",
+    "itemsCount": "Items: {{count}}",
+    "reservedCount": "Reserved: {{count}}"
   },
   "wishlist": {
     "editTitle": "List editor",
-    "items": "Wishes",
-    "addItem": "Add a wish",
-    "reservedCount": "Reserved: {{reserved}} of {{total}}"
+    "notFound": "List not found",
+    "settings": "Settings",
+    "title": "Title",
+    "description": "Description",
+    "occasion": "Occasion",
+    "birthdayDate": "Date",
+    "visibility": "Visibility",
+    "theme": "Theme",
+    "hideReservations": "Hide from me who gives what",
+    "save": "Save",
+    "saved": "Saved",
+    "share": "Public link",
+    "copy": "Copy",
+    "copied": "Copied",
+    "regenerate": "Rotate link",
+    "items": "Wishes"
+  },
+  "items": {
+    "add": "Add a wish",
+    "empty": "No wishes yet.",
+    "title": "Title",
+    "description": "Description",
+    "url": "Product link",
+    "imageUrl": "Image (URL)",
+    "price": "Price",
+    "priority": "Priority",
+    "free": "Available",
+    "reserved": "Taken",
+    "edit": "Edit",
+    "delete": "Delete",
+    "save": "Save",
+    "cancel": "Cancel",
+    "moveUp": "Up",
+    "moveDown": "Down",
+    "confirmDelete": "Delete this wish?"
+  },
+  "occasions": {
+    "Birthday": "Birthday",
+    "NewYear": "New Year",
+    "Wedding": "Wedding",
+    "Custom": "Custom"
+  },
+  "priorities": {
+    "Low": "Low",
+    "Medium": "Medium",
+    "High": "High",
+    "MustHave": "Must have"
+  },
+  "themes": {
+    "minimalism": "Minimalism",
+    "festive": "Festive",
+    "warm": "Warm"
+  },
+  "visibilities": {
+    "Unlisted": "By link",
+    "Public": "Public (indexable)"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "not_found": "Not found.",
+    "validation_failed": "Please check the form fields.",
+    "antiforgery_failed": "Your session expired. Please reload."
   },
   "publicPage": {
     "reserve": "I'll give this",
