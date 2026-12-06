@@ -41,7 +41,19 @@ export function ReserveControl({ item }: { item: PublicWishItem }) {
       } else {
         setError(apiErrorMessage(submitError, t))
       }
-      setOpen(false)
+      // Форма остаётся открытой, чтобы показать ошибку.
+    }
+  }
+
+  const markPurchased = async () => {
+    if (!token) {
+      return
+    }
+    setError(null)
+    try {
+      await updateReservation.mutateAsync({ token, status: 'Purchased' })
+    } catch (submitError) {
+      setError(apiErrorMessage(submitError, t))
     }
   }
 
@@ -49,9 +61,14 @@ export function ReserveControl({ item }: { item: PublicWishItem }) {
     if (!token || !window.confirm(t('reservations.confirmCancel'))) {
       return
     }
-    await deleteReservation.mutateAsync(token)
-    removeReservation(item.id)
-    setToken(null)
+    setError(null)
+    try {
+      await deleteReservation.mutateAsync(token)
+      removeReservation(item.id)
+      setToken(null)
+    } catch (submitError) {
+      setError(apiErrorMessage(submitError, t))
+    }
   }
 
   if (token) {
@@ -63,7 +80,7 @@ export function ReserveControl({ item }: { item: PublicWishItem }) {
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => void updateReservation.mutateAsync({ token, status: 'Purchased' })}
+            onClick={() => void markPurchased()}
             disabled={busy}
             className="flex-1 rounded-app border border-border px-3 py-1.5 text-sm hover:bg-border/50 disabled:opacity-50"
           >
@@ -78,6 +95,7 @@ export function ReserveControl({ item }: { item: PublicWishItem }) {
             {t('reservation.cancel')}
           </button>
         </div>
+        {error && <p className="text-xs text-accent">{error}</p>}
       </div>
     )
   }
