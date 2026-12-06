@@ -147,7 +147,13 @@ app.UseStaticFiles(new StaticFileOptions
     },
 });
 
-app.UseSerilogRequestLogging();
+app.UseSerilogRequestLogging(options =>
+{
+    // Не логируем сырой путь: у manage-ручек в нём секретный токен.
+    options.MessageTemplate = "HTTP {RequestMethod} {SanitizedPath} responded {StatusCode} in {Elapsed:0.0000} ms";
+    options.EnrichDiagnosticContext = (diagnosticContext, httpContext) =>
+        diagnosticContext.Set("SanitizedPath", MaskRequestPath(httpContext.Request.Path));
+});
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -166,4 +172,16 @@ app.MapUploadEndpoints();
 app.Run();
 
 // Нужно для интеграционных тестов (WebApplicationFactory<Program>).
-public partial class Program;
+public partial class Program
+{
+    private const string ReservationPathPrefix = "/api/public/reservations/";
+
+    /// <summary>Маскирует manage-токен брони в пути запроса, чтобы он не попадал в логи.</summary>
+    public static string MaskRequestPath(PathString path)
+    {
+        var value = path.Value ?? string.Empty;
+        return value.StartsWith(ReservationPathPrefix, StringComparison.Ordinal) && value.Length > ReservationPathPrefix.Length
+            ? ReservationPathPrefix + "***"
+            : value;
+    }
+}
