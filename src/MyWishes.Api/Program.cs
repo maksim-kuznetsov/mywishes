@@ -1,13 +1,16 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using MyWishes.Api.Data;
 using MyWishes.Api.Domain;
 using MyWishes.Api.Features.Auth;
+using MyWishes.Api.Features.Public;
 using MyWishes.Api.Features.Wishlists;
 using Serilog;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -70,6 +73,21 @@ builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddAuthorization();
 builder.Services.AddOpenApi();
 
+// Защита публичных ручек от спама: 100 запросов в минуту на IP.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("public", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 100,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+            }));
+});
+
 // Enum'ы в JSON — строками ("Birthday", "Unlisted"), удобнее для SPA.
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -94,6 +112,7 @@ app.UseStaticFiles(new StaticFileOptions
 });
 
 app.UseSerilogRequestLogging();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -104,6 +123,7 @@ app.MapGet("/health", () => Results.Ok(new { status = "ok" }))
 app.MapAuthEndpoints();
 app.MapWishlistEndpoints();
 app.MapWishItemEndpoints();
+app.MapPublicEndpoints();
 
 app.Run();
 

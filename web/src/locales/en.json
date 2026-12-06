@@ -68,6 +68,7 @@
     "copy": "Copy",
     "copied": "Copied",
     "regenerate": "Rotate link",
+    "qrHint": "Scan to open the list.",
     "items": "Wishes"
   },
   "items": {
@@ -120,8 +121,14 @@
     "reserve": "I'll give this",
     "reserved": "Taken",
     "reservedByYou": "You took this",
+    "free": "Available",
+    "by": "List by {{name}}",
+    "today": "Today! 🎉",
     "daysUntil_one": "{{count}} day to go",
-    "daysUntil_other": "{{count}} days to go"
+    "daysUntil_other": "{{count}} days to go",
+    "comingSoon": "Gift reservations are coming soon.",
+    "notFound": "List not found",
+    "empty": "No wishes in this list yet."
   },
   "reservation": {
     "title": "Your reservation",

@@ -68,6 +68,7 @@
     "copy": "Скопировать",
     "copied": "Скопировано",
     "regenerate": "Обновить ссылку",
+    "qrHint": "Наведите камеру, чтобы открыть список.",
     "items": "Желания"
   },
   "items": {
@@ -120,10 +121,16 @@
     "reserve": "Я подарю",
     "reserved": "Занято",
     "reservedByYou": "Вы взяли",
+    "free": "Свободно",
+    "by": "Список: {{name}}",
+    "today": "Сегодня! 🎉",
     "daysUntil_one": "До события {{count}} день",
     "daysUntil_few": "До события {{count}} дня",
     "daysUntil_many": "До события {{count}} дней",
-    "daysUntil_other": "До события {{count}} дней"
+    "daysUntil_other": "До события {{count}} дней",
+    "comingSoon": "Бронирование подарков появится совсем скоро.",
+    "notFound": "Список не найден",
+    "empty": "В списке пока нет желаний."
   },
   "reservation": {
     "title": "Ваша бронь",

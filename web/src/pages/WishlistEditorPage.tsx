@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { QRCodeSVG } from 'qrcode.react'
 import { ApiError } from '@/lib/apiClient'
 import { apiErrorMessage } from '@/lib/errorText'
 import { WishlistForm } from '@/features/wishlists/WishlistForm'
@@ -176,6 +177,13 @@ export function WishlistEditorPage() {
           {t('dashboard.itemsCount', { count: data.itemCount })} ·{' '}
           {t('dashboard.reservedCount', { count: data.reservedCount })}
         </p>
+
+        <div className="mt-4 flex items-center gap-4">
+          <div className="rounded-app bg-white p-2">
+            <QRCodeSVG value={publicUrl(data.slug)} size={96} />
+          </div>
+          <p className="max-w-xs text-xs text-muted">{t('wishlist.qrHint')}</p>
+        </div>
       </Card>
 
       <Card title={t('wishlist.settings')}>
