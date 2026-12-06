@@ -1,0 +1,93 @@
+using Microsoft.Extensions.Caching.Memory;
+
+namespace MyWishes.Api.Features.Products;
+
+/// <summary>
+/// Оркестратор резолвинга товара: выбирает подходящий <see cref="IProductResolver"/> по
+/// маркетплейсу, приводит данные к лимитам формы и кэширует результат в памяти.
+/// Успехи и неудачи кэшируются одинаково (TTL 10 минут), чтобы не долбить маркетплейсы.
+/// </summary>
+public sealed class MarketplaceResolver(
+    IEnumerable<IProductResolver> resolvers,
+    IMemoryCache cache,
+    ILogger<MarketplaceResolver> logger)
+{
+    private const int MaxTitleLength = 300;
+    private const int MaxImageUrlLength = 1000;
+    private const string DefaultCurrency = "RUB";
+
+    private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(10);
+
+    /// <summary>
+    /// Возвращает данные о товаре для указанного маркетплейса. Никогда не бросает исключений
+    /// резолвера: при отсутствии адаптера, его ошибке или <c>null</c> возвращается
+    /// <see cref="ResolvedProductResponse"/> с <c>Resolved=false</c> и пустыми полями.
+    /// </summary>
+    public async Task<ResolvedProductResponse> ResolveAsync(
+        Marketplace marketplace,
+        string productId,
+        Uri source,
+        CancellationToken ct)
+    {
+        var cacheKey = $"{marketplace}:{productId}";
+        if (cache.TryGetValue(cacheKey, out ResolvedProductResponse? cached) && cached is not null)
+        {
+            return cached;
+        }
+
+        var response = await ProduceAsync(marketplace, productId, source, ct);
+        cache.Set(cacheKey, response, CacheTtl);
+        return response;
+    }
+
+    private async Task<ResolvedProductResponse> ProduceAsync(
+        Marketplace marketplace,
+        string productId,
+        Uri source,
+        CancellationToken ct)
+    {
+        var provider = marketplace.ToProvider();
+
+        var resolver = resolvers.FirstOrDefault(r => r.Marketplace == marketplace);
+        if (resolver is null)
+        {
+            logger.LogWarning("No product resolver registered for marketplace {Marketplace}.", marketplace);
+            return new ResolvedProductResponse(provider, false, null, null, null, null);
+        }
+
+        ProductInfo? info;
+        try
+        {
+            info = await resolver.ResolveAsync(productId, source, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // Реальная отмена вызывающей стороны не является ошибкой резолвинга.
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Product resolver {Provider} threw for {ProductId}.", provider, productId);
+            info = null;
+        }
+
+        if (info is null)
+        {
+            return new ResolvedProductResponse(provider, false, null, null, null, null);
+        }
+
+        var title = Clamp(info.Title, MaxTitleLength);
+        var imageUrl = DropIfLonger(info.ImageUrl, MaxImageUrlLength);
+        var price = info.Price;
+        var currency = price is null ? null : info.Currency ?? DefaultCurrency;
+        var resolved = title is not null || imageUrl is not null || price is not null;
+
+        return new ResolvedProductResponse(provider, resolved, title, imageUrl, price, currency);
+    }
+
+    private static string? Clamp(string? value, int maxLength) =>
+        value is not null && value.Length > maxLength ? value[..maxLength] : value;
+
+    private static string? DropIfLonger(string? value, int maxLength) =>
+        value is not null && value.Length > maxLength ? null : value;
+}
