@@ -485,6 +485,9 @@ $RECYCLE.BIN/
 src/MyWishes.Api/storage/uploads/*
 !src/MyWishes.Api/storage/uploads/.gitkeep
 
+# MyWishes DataProtection keys (generated locally at runtime; never commit — они шифруют cookie входа)
+src/MyWishes.Api/storage/keys/*
+
 # Local env
 .env
 .env.local
