@@ -27,3 +27,7 @@ if ($WhatIf) {
 }
 
 ssh $Ssh $remote
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "Удалённый выпуск (release.sh) завершился с кодом $LASTEXITCODE."
+    exit $LASTEXITCODE
+}

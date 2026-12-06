@@ -488,6 +488,9 @@ src/MyWishes.Api/storage/uploads/*
 # MyWishes DataProtection keys (generated locally at runtime; never commit — они шифруют cookie входа)
 src/MyWishes.Api/storage/keys/*
 
+# Локальные бэкапы деплоя (создаёт deploy/backup.sh)
+backups/
+
 # Local env
 .env
 .env.local
