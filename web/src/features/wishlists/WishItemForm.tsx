@@ -142,7 +142,10 @@ export function WishItemForm({
         <div className="flex flex-col gap-1 text-sm">
           <label className="flex flex-col gap-1">
             <span>{t('items.url')}</span>
-            <input className={fieldClass} {...register('url')} />
+            <input
+              className={fieldClass}
+              {...register('url', { onChange: () => setResolveMessage(null) })}
+            />
           </label>
           {errors.url && (
             <span className="text-xs text-accent">{errors.url.message ?? t('errors.validation_failed')}</span>
@@ -157,7 +160,15 @@ export function WishItemForm({
               >
                 {resolving ? t('items.resolving') : t('items.resolve')}
               </button>
-              {resolveMessage && <p className="text-xs text-muted">{resolveMessage.text}</p>}
+              {resolveMessage && (
+                <p
+                  className={`text-xs ${
+                    resolveMessage.kind === 'otherCurrency' ? 'text-muted' : 'text-accent'
+                  }`}
+                >
+                  {resolveMessage.text}
+                </p>
+              )}
             </>
           )}
         </div>
