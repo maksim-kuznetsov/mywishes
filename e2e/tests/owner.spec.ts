@@ -31,9 +31,8 @@ test.describe('owner flow', () => {
     const section = itemsSection(page)
     await expect(section.locator('li')).toHaveCount(2)
 
-    // Both start as free.
-    await expect(itemRow(page, 'Книга').getByText('Свободно')).toBeVisible()
-    await expect(itemRow(page, 'Наушники').getByText('Свободно')).toBeVisible()
+    // Reservations are hidden from the owner by default (surprise protection).
+    await expect(section.getByText('Занято', { exact: true })).toHaveCount(0)
 
     // Initial order: Книга, Наушники.
     await expect(section.locator('li').nth(0)).toContainText('Книга')
