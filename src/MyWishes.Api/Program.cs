@@ -1,4 +1,5 @@
 using FluentValidation;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
@@ -75,6 +76,16 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddAuthorization();
 builder.Services.AddOpenApi();
+
+// Не читаем слишком большие multipart-тела целиком: отклоняем до буферизации.
+builder.Services.Configure<FormOptions>(options =>
+{
+    options.MultipartBodyLengthLimit = 6 * 1024 * 1024;
+});
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.Limits.MaxRequestBodySize = 6 * 1024 * 1024;
+});
 
 // Защита ручек от спама. Лимиты намеренно фактически отключены в Development,
 // чтобы локальная разработка, e2e и интеграционные тесты не упирались в 429.

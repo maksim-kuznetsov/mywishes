@@ -66,4 +66,20 @@ public class UploadEndpointsTests(MyWishesApiFactory factory) : IClassFixture<My
             "invalid_image",
             (await response.ReadJsonAsync()).GetProperty("error").GetProperty("code").GetString());
     }
+
+    [Fact]
+    public async Task Oversized_upload_is_rejected()
+    {
+        var client = await factory.CreateAuthenticatedClientAsync();
+        var csrf = await client.GetCsrfTokenAsync();
+        var oversized = new byte[(5 * 1024 * 1024) + (512 * 1024)];
+
+        using var request = MultipartRequest(oversized, "huge.png", "image/png", csrf);
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(
+            "file_too_large",
+            (await response.ReadJsonAsync()).GetProperty("error").GetProperty("code").GetString());
+    }
 }
