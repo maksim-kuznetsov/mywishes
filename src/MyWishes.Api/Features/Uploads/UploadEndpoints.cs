@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using MyWishes.Api.Common;
 
 namespace MyWishes.Api.Features.Uploads;
@@ -15,7 +16,7 @@ public static class UploadEndpoints
 
     public static IEndpointRouteBuilder MapUploadEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/uploads").WithTags("Uploads").RequireAuthorization();
+        var group = app.MapGroup("/api/uploads").WithTags("Uploads").RequireAuthorization().RequireRateLimiting("uploads");
 
         group.MapPost("/images", UploadImageAsync)
             .DisableAntiforgery()
