@@ -29,8 +29,9 @@ public sealed class OzonResolver(HttpClient http) : IProductResolver
         {
             return null;
         }
-        catch (TaskCanceledException)
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
+            // Таймаут HttpClient — не ошибка резолвинга; реальная отмена пробрасывается.
             return null;
         }
     }

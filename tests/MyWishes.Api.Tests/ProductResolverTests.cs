@@ -64,8 +64,10 @@ public class ProductResolverTests
     [Fact]
     public async Task Ssrf_guard_blocks_loopback_host()
     {
-        var inner = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK));
-        var guarded = new HttpClient(new SsrfGuardHandler { InnerHandler = inner });
+        var handler = new SocketsHttpHandler();
+        SsrfGuard.Configure(handler);
+        var guarded = new HttpClient(handler);
+
         await Assert.ThrowsAsync<HttpRequestException>(() => guarded.GetAsync("http://127.0.0.1/"));
     }
 
