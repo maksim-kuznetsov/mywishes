@@ -174,6 +174,14 @@ builder.Services
 
 var app = builder.Build();
 
+// По флагу Database:MigrateOnStartup (по умолчанию false) накатываем миграции EF Core
+// при старте — до того, как приложение начнёт обслуживать трафик.
+if (app.Configuration.GetValue("Database:MigrateOnStartup", false))
+{
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
+}
+
 // За TLS-терминирующим прокси (edge Caddy + nginx) берём реальный proto/IP из
 // X-Forwarded-*, чтобы cookie получала флаг Secure, а rate limiter считал по клиентскому IP.
 // Порт API наружу не публикуется — его достаёт только web из сети compose,
