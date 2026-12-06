@@ -5,7 +5,11 @@ namespace MyWishes.Api.Features.Wishlists;
 
 public static class WishlistMappings
 {
-    public static WishItemResponse ToResponse(this WishItem item) => new(
+    /// <summary>
+    /// Ответ по желанию для владельца. При <paramref name="hideReservations"/> брони
+    /// маскируются: владелец не видит, что позиция занята. Имя/заметку дарителя не отдаём никогда.
+    /// </summary>
+    public static WishItemResponse ToResponse(this WishItem item, bool hideReservations) => new(
         item.Id,
         item.Title,
         item.Description,
@@ -15,7 +19,7 @@ public static class WishlistMappings
         item.Currency,
         item.Priority,
         item.SortOrder,
-        item.Reservation is not null,
+        !hideReservations && item.Reservation is not null,
         item.CreatedAt);
 
     public static WishlistSummaryResponse ToSummary(this Wishlist wishlist) => new(
@@ -29,7 +33,7 @@ public static class WishlistMappings
         wishlist.ThemePreset,
         wishlist.HideReservationsFromOwner,
         wishlist.Items.Count,
-        wishlist.Items.Count(item => item.Reservation is not null),
+        wishlist.HideReservationsFromOwner ? 0 : wishlist.Items.Count(item => item.Reservation is not null),
         wishlist.CreatedAt,
         wishlist.UpdatedAt);
 
@@ -44,8 +48,10 @@ public static class WishlistMappings
         wishlist.ThemePreset,
         wishlist.HideReservationsFromOwner,
         wishlist.Items.Count,
-        wishlist.Items.Count(item => item.Reservation is not null),
+        wishlist.HideReservationsFromOwner ? 0 : wishlist.Items.Count(item => item.Reservation is not null),
         wishlist.CreatedAt,
         wishlist.UpdatedAt,
-        wishlist.Items.OrderBy(item => item.SortOrder).Select(ToResponse).ToList());
+        wishlist.Items.OrderBy(item => item.SortOrder)
+            .Select(item => item.ToResponse(wishlist.HideReservationsFromOwner))
+            .ToList());
 }

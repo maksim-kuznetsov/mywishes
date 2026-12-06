@@ -26,7 +26,7 @@
     "email": "Email",
     "password": "Password",
     "displayName": "Display name",
-    "passwordHint": "At least 8 characters, one uppercase letter and one symbol.",
+    "passwordHint": "At least 8 characters with an uppercase letter, a lowercase letter, a digit and a symbol.",
     "submitLogin": "Sign in",
     "submitRegister": "Create account",
     "haveAccount": "Already have an account?",
@@ -117,7 +117,11 @@
     "generic": "Something went wrong. Please try again.",
     "not_found": "Not found.",
     "validation_failed": "Please check the form fields.",
-    "antiforgery_failed": "Your session expired. Please reload."
+    "antiforgery_failed": "Your session expired. Please reload.",
+    "file_required": "Please choose a file to upload.",
+    "file_too_large": "The image must be at most 5 MB.",
+    "invalid_image": "Unsupported or corrupt image. Allowed: JPEG, PNG, WebP, GIF.",
+    "invalid_request": "The request body is invalid."
   },
   "publicPage": {
     "reserve": "I'll give this",

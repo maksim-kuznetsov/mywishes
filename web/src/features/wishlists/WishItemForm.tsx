@@ -67,24 +67,47 @@ export function WishItemForm({
       <label className="flex flex-col gap-1 text-sm">
         <span>{t('items.title')}</span>
         <input className={fieldClass} {...register('title')} />
-        {errors.title && <span className="text-xs text-accent">{t('errors.validation_failed')}</span>}
+        {errors.title && (
+          <span className="text-xs text-accent">{errors.title.message ?? t('errors.validation_failed')}</span>
+        )}
+      </label>
+
+      <label className="flex flex-col gap-1 text-sm">
+        <span>{t('items.description')}</span>
+        <textarea rows={2} className={fieldClass} {...register('description')} />
+        {errors.description && (
+          <span className="text-xs text-accent">
+            {errors.description.message ?? t('errors.validation_failed')}
+          </span>
+        )}
       </label>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm">
           <span>{t('items.url')}</span>
           <input className={fieldClass} {...register('url')} />
+          {errors.url && (
+            <span className="text-xs text-accent">{errors.url.message ?? t('errors.validation_failed')}</span>
+          )}
         </label>
 
         <label className="flex flex-col gap-1 text-sm">
           <span>{t('items.price')}</span>
           <input inputMode="decimal" className={fieldClass} {...register('price')} />
+          {errors.price && (
+            <span className="text-xs text-accent">{errors.price.message ?? t('errors.validation_failed')}</span>
+          )}
         </label>
       </div>
 
       <label className="flex flex-col gap-1 text-sm">
         <span>{t('items.imageUrl')}</span>
         <input className={fieldClass} {...register('imageUrl')} />
+        {errors.imageUrl && (
+          <span className="text-xs text-accent">
+            {errors.imageUrl.message ?? t('errors.validation_failed')}
+          </span>
+        )}
       </label>
 
       <div className="flex flex-wrap items-center gap-3">

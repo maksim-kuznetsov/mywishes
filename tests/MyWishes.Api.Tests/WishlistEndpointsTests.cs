@@ -126,4 +126,38 @@ public class WishlistEndpointsTests(MyWishesApiFactory factory) : IClassFixture<
         var payload = await response.ReadJsonAsync();
         Assert.Equal("validation_failed", payload.GetProperty("error").GetProperty("code").GetString());
     }
+
+    [Fact]
+    public async Task Regenerate_slug_changes_and_stays_unique()
+    {
+        var client = await factory.CreateAuthenticatedClientAsync();
+        var created = await (await client.PostJsonAsync("/api/wishlists", NewWishlist())).ReadJsonAsync();
+        var id = created.GetProperty("id").GetString();
+        var before = created.GetProperty("slug").GetString();
+
+        var regenerated = await client.PostJsonAsync($"/api/wishlists/{id}/regenerate-slug", new { });
+        Assert.Equal(HttpStatusCode.OK, regenerated.StatusCode);
+        var after = (await regenerated.ReadJsonAsync()).GetProperty("slug").GetString();
+
+        Assert.NotEqual(before, after);
+        Assert.Equal(10, after!.Length);
+        Assert.Equal(after, (await (await client.GetAsync($"/api/wishlists/{id}")).ReadJsonAsync()).GetProperty("slug").GetString());
+    }
+
+    [Fact]
+    public async Task List_items_returns_owned_items_ordered()
+    {
+        var client = await factory.CreateAuthenticatedClientAsync();
+        var created = await (await client.PostJsonAsync("/api/wishlists", NewWishlist())).ReadJsonAsync();
+        var id = created.GetProperty("id").GetString();
+        await client.PostJsonAsync($"/api/wishlists/{id}/items", NewItem("First"));
+        await client.PostJsonAsync($"/api/wishlists/{id}/items", NewItem("Second"));
+
+        var items = await (await client.GetAsync($"/api/wishlists/{id}/items")).ReadJsonAsync();
+
+        Assert.Equal(2, items.GetArrayLength());
+        Assert.Equal("First", items[0].GetProperty("title").GetString());
+        Assert.Equal(0, items[0].GetProperty("sortOrder").GetInt32());
+        Assert.Equal(1, items[1].GetProperty("sortOrder").GetInt32());
+    }
 }

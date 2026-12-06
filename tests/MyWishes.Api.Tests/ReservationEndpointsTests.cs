@@ -122,6 +122,19 @@ public class ReservationEndpointsTests(MyWishesApiFactory factory) : IClassFixtu
         var seed = await SeedAsync(factory);
         var guest = factory.CreateApiClient();
 
+        // Владелец разрешил видеть количество (скрытие выключено).
+        var update = await seed.Owner.PutJsonAsync($"/api/wishlists/{seed.ListId}", new
+        {
+            title = "Birthday",
+            description = (string?)null,
+            occasionType = "Birthday",
+            birthdayDate = "2099-05-14",
+            visibility = "Unlisted",
+            themePreset = "minimalism",
+            hideReservationsFromOwner = false,
+        });
+        update.EnsureSuccessStatusCode();
+
         await guest.PostJsonAsync(
             $"/api/public/items/{seed.ItemId}/reservations",
             Reservation("SecretSanta", "shh-secret-note"));

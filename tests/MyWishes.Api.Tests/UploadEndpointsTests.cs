@@ -66,4 +66,37 @@ public class UploadEndpointsTests(MyWishesApiFactory factory) : IClassFixture<My
             "invalid_image",
             (await response.ReadJsonAsync()).GetProperty("error").GetProperty("code").GetString());
     }
+
+    [Fact]
+    public async Task Oversized_upload_is_rejected()
+    {
+        var client = await factory.CreateAuthenticatedClientAsync();
+        var csrf = await client.GetCsrfTokenAsync();
+        var oversized = new byte[(5 * 1024 * 1024) + (512 * 1024)];
+
+        using var request = MultipartRequest(oversized, "huge.png", "image/png", csrf);
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(
+            "file_too_large",
+            (await response.ReadJsonAsync()).GetProperty("error").GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Uploaded_file_is_served_with_nosniff()
+    {
+        var client = await factory.CreateAuthenticatedClientAsync();
+        var csrf = await client.GetCsrfTokenAsync();
+
+        using var request = MultipartRequest(OnePixelPng, "served.png", "image/png", csrf);
+        var upload = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.OK, upload.StatusCode);
+        var url = (await upload.ReadJsonAsync()).GetProperty("url").GetString();
+
+        var download = await factory.CreateApiClient().GetAsync(url);
+        Assert.Equal(HttpStatusCode.OK, download.StatusCode);
+        Assert.True(download.Headers.Contains("X-Content-Type-Options"));
+        Assert.Contains("nosniff", string.Join(",", download.Headers.GetValues("X-Content-Type-Options")));
+    }
 }

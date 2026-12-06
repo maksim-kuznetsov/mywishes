@@ -21,7 +21,18 @@ public sealed class MyWishesApiFactory : WebApplicationFactory<Program>, IAsyncL
         await db.Database.MigrateAsync();
     }
 
-    Task IAsyncLifetime.DisposeAsync() => _postgres.DisposeAsync().AsTask();
+    async Task IAsyncLifetime.DisposeAsync()
+    {
+        // xUnit v2 зовёт ровно этот метод: сначала гасим тестовый хост, потом контейнер.
+        try
+        {
+            await base.DisposeAsync();
+        }
+        finally
+        {
+            await _postgres.DisposeAsync();
+        }
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

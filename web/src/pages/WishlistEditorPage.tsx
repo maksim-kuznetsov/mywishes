@@ -63,6 +63,7 @@ export function WishlistEditorPage() {
   const [addingItem, setAddingItem] = useState(false)
   const [editingItemId, setEditingItemId] = useState<string | null>(null)
   const [itemError, setItemError] = useState<string | null>(null)
+  const [linkError, setLinkError] = useState<string | null>(null)
 
   if (isLoading) {
     return <p className="py-16 text-center text-sm text-muted">{t('common.loading')}</p>
@@ -116,13 +117,22 @@ export function WishlistEditorPage() {
     }
   }
 
-  const handleUpdateItem = async (itemId: string, values: WishItemFormValues) => {
+  const handleUpdateItem = async (itemId: string, currency: string, values: WishItemFormValues) => {
     setItemError(null)
     try {
-      await updateItem.mutateAsync({ itemId, input: toItemInput(values) })
+      await updateItem.mutateAsync({ itemId, input: toItemInput(values, currency) })
       setEditingItemId(null)
     } catch (submitError) {
       setItemError(apiErrorMessage(submitError, t))
+    }
+  }
+
+  const handleRegenerate = async () => {
+    setLinkError(null)
+    try {
+      await regenerateSlug.mutateAsync()
+    } catch (submitError) {
+      setLinkError(apiErrorMessage(submitError, t))
     }
   }
 
@@ -130,7 +140,12 @@ export function WishlistEditorPage() {
     if (!window.confirm(t('items.confirmDelete'))) {
       return
     }
-    await deleteItem.mutateAsync(itemId)
+    setItemError(null)
+    try {
+      await deleteItem.mutateAsync(itemId)
+    } catch (submitError) {
+      setItemError(apiErrorMessage(submitError, t))
+    }
   }
 
   const move = (index: number, direction: number) => {
@@ -140,7 +155,10 @@ export function WishlistEditorPage() {
     }
     const ids = data.items.map((item) => item.id)
     ;[ids[index], ids[target]] = [ids[target], ids[index]]
-    reorderItems.mutate(ids)
+    setItemError(null)
+    reorderItems.mutate(ids, {
+      onError: (submitError) => setItemError(apiErrorMessage(submitError, t)),
+    })
   }
 
   return (
@@ -166,16 +184,19 @@ export function WishlistEditorPage() {
           </button>
           <button
             type="button"
-            onClick={() => regenerateSlug.mutate()}
+            onClick={() => void handleRegenerate()}
             disabled={regenerateSlug.isPending}
             className="rounded-app border border-border px-3 py-2 text-sm hover:bg-border/50 disabled:opacity-50"
           >
             {t('wishlist.regenerate')}
           </button>
         </div>
+        {linkError && <p className="mt-2 text-xs text-accent">{linkError}</p>}
         <p className="mt-2 text-xs text-muted">
-          {t('dashboard.itemsCount', { count: data.itemCount })} ·{' '}
-          {t('dashboard.reservedCount', { count: data.reservedCount })}
+          {t('dashboard.itemsCount', { count: data.itemCount })}
+          {!data.hideReservationsFromOwner && (
+            <> · {t('dashboard.reservedCount', { count: data.reservedCount })}</>
+          )}
         </p>
 
         <div className="mt-4 flex items-center gap-4">
@@ -220,7 +241,7 @@ export function WishlistEditorPage() {
                       submitLabel={t('items.save')}
                       isSubmitting={updateItem.isPending}
                       error={itemError}
-                      onSubmit={(values) => void handleUpdateItem(item.id, values)}
+                      onSubmit={(values) => void handleUpdateItem(item.id, item.currency, values)}
                       onCancel={() => setEditingItemId(null)}
                     />
                   ) : (
@@ -234,15 +255,17 @@ export function WishlistEditorPage() {
                               · {item.price} {item.currency}
                             </span>
                           )}
-                          <span
-                            className={
-                              item.isReserved
-                                ? 'rounded-full bg-primary/15 px-2 py-0.5 text-primary'
-                                : 'rounded-full bg-border/60 px-2 py-0.5'
-                            }
-                          >
-                            {item.isReserved ? t('items.reserved') : t('items.free')}
-                          </span>
+                          {!data.hideReservationsFromOwner && (
+                            <span
+                              className={
+                                item.isReserved
+                                  ? 'rounded-full bg-primary/15 px-2 py-0.5 text-primary'
+                                  : 'rounded-full bg-border/60 px-2 py-0.5'
+                              }
+                            >
+                              {item.isReserved ? t('items.reserved') : t('items.free')}
+                            </span>
+                          )}
                         </div>
                         {item.url && (
                           <a
@@ -298,6 +321,12 @@ export function WishlistEditorPage() {
                 </li>
               ))}
             </ul>
+          )}
+
+          {itemError && !addingItem && editingItemId === null && (
+            <p className="rounded-app border border-accent/40 bg-accent/10 px-3 py-2 text-xs text-accent">
+              {itemError}
+            </p>
           )}
 
           {addingItem ? (

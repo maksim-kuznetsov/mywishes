@@ -1,4 +1,6 @@
 using FluentValidation;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -75,19 +77,43 @@ builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddAuthorization();
 builder.Services.AddOpenApi();
 
-// Защита публичных ручек от спама: 100 запросов в минуту на IP.
+// Не читаем слишком большие multipart-тела целиком: отклоняем до буферизации.
+builder.Services.Configure<FormOptions>(options =>
+{
+    options.MultipartBodyLengthLimit = 6 * 1024 * 1024;
+});
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.Limits.MaxRequestBodySize = 6 * 1024 * 1024;
+});
+
+// Защита ручек от спама. Лимиты намеренно фактически отключены в Development,
+// чтобы локальная разработка, e2e и интеграционные тесты не упирались в 429.
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    var disabled = builder.Environment.IsDevelopment();
+    static FixedWindowRateLimiterOptions Window(int permitLimit) => new()
+    {
+        PermitLimit = permitLimit,
+        Window = TimeSpan.FromMinutes(1),
+        QueueLimit = 0,
+    };
+
+    static string Partition(HttpContext httpContext) =>
+        httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+    var publicLimit = disabled ? int.MaxValue : 100;
+    var authLimit = disabled ? int.MaxValue : 10;
+    var uploadsLimit = disabled ? int.MaxValue : 20;
+
     options.AddPolicy("public", httpContext =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 100,
-                Window = TimeSpan.FromMinutes(1),
-                QueueLimit = 0,
-            }));
+        RateLimitPartition.GetFixedWindowLimiter(Partition(httpContext), _ => Window(publicLimit)));
+    options.AddPolicy("auth", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(Partition(httpContext), _ => Window(authLimit)));
+    options.AddPolicy("uploads", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(Partition(httpContext), _ => Window(uploadsLimit)));
 });
 
 // Enum'ы в JSON — строками ("Birthday", "Unlisted"), удобнее для SPA.
@@ -97,6 +123,19 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 });
 
 var app = builder.Build();
+
+// За TLS-терминирующим прокси берём реальный proto/IP из X-Forwarded-*,
+// чтобы cookie получала флаг Secure, а rate limiter считал по клиентскому IP.
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
+});
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+    app.UseHsts();
+}
 
 if (app.Environment.IsDevelopment())
 {
@@ -119,7 +158,13 @@ app.UseStaticFiles(new StaticFileOptions
     },
 });
 
-app.UseSerilogRequestLogging();
+app.UseSerilogRequestLogging(options =>
+{
+    // Не логируем сырой путь: у manage-ручек в нём секретный токен.
+    options.MessageTemplate = "HTTP {RequestMethod} {SanitizedPath} responded {StatusCode} in {Elapsed:0.0000} ms";
+    options.EnrichDiagnosticContext = (diagnosticContext, httpContext) =>
+        diagnosticContext.Set("SanitizedPath", MaskRequestPath(httpContext.Request.Path));
+});
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -138,4 +183,16 @@ app.MapUploadEndpoints();
 app.Run();
 
 // Нужно для интеграционных тестов (WebApplicationFactory<Program>).
-public partial class Program;
+public partial class Program
+{
+    private const string ReservationPathPrefix = "/api/public/reservations/";
+
+    /// <summary>Маскирует manage-токен брони в пути запроса, чтобы он не попадал в логи.</summary>
+    public static string MaskRequestPath(PathString path)
+    {
+        var value = path.Value ?? string.Empty;
+        return value.StartsWith(ReservationPathPrefix, StringComparison.OrdinalIgnoreCase) && value.Length > ReservationPathPrefix.Length
+            ? ReservationPathPrefix + "***"
+            : value;
+    }
+}

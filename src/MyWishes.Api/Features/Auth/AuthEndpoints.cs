@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using MyWishes.Api.Common;
 using MyWishes.Api.Domain;
 
@@ -21,11 +22,13 @@ public static class AuthEndpoints
         group.MapPost("/register", RegisterAsync)
             .AddEndpointFilter<ValidationFilter<RegisterRequest>>()
             .AddEndpointFilter<AntiforgeryEndpointFilter>()
+            .RequireRateLimiting("auth")
             .AllowAnonymous();
 
         group.MapPost("/login", LoginAsync)
             .AddEndpointFilter<ValidationFilter<LoginRequest>>()
             .AddEndpointFilter<AntiforgeryEndpointFilter>()
+            .RequireRateLimiting("auth")
             .AllowAnonymous();
 
         group.MapPost("/logout", LogoutAsync)

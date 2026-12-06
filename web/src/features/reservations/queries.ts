@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ApiError } from '@/lib/apiClient'
 import * as api from './api'
 import { removeReservationByToken, saveReservation } from './storage'
 import type { CreateReservationInput, ReservationStatus } from './types'
@@ -20,6 +21,12 @@ export function useCreateReservation() {
     onSuccess: (data, variables) => {
       saveReservation(variables.itemId, data.manageToken)
       void queryClient.invalidateQueries({ queryKey: ['public', 'wishlist'] })
+    },
+    onError: (error) => {
+      // 409 already_reserved: чужой кэш ещё считает позицию свободной.
+      if (error instanceof ApiError && error.code === 'already_reserved') {
+        void queryClient.invalidateQueries({ queryKey: ['public', 'wishlist'] })
+      }
     },
   })
 }

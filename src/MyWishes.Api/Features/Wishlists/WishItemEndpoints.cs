@@ -44,7 +44,7 @@ public static class WishItemEndpoints
         item.Priority = request.Priority;
 
         await db.SaveChangesAsync(http.RequestAborted);
-        return Results.Ok(item.ToResponse());
+        return Results.Ok(item.ToResponse(item.Wishlist!.HideReservationsFromOwner));
     }
 
     private static async Task<IResult> DeleteAsync(Guid itemId, HttpContext http, AppDbContext db)
@@ -63,6 +63,7 @@ public static class WishItemEndpoints
     private static Task<WishItem?> FindOwnedAsync(AppDbContext db, Guid itemId, Guid userId) =>
         db.WishItems
             .Include(item => item.Wishlist)
+            .Include(item => item.Reservation)
             .FirstOrDefaultAsync(item => item.Id == itemId && item.Wishlist!.OwnerId == userId);
 
     private static IResult NotFound() =>
