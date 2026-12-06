@@ -119,10 +119,20 @@ export function WishlistEditorPage() {
   const handleUpdateItem = async (itemId: string, values: WishItemFormValues) => {
     setItemError(null)
     try {
-      await updateItem.mutateAsync({ itemId, input: toItemInput(values) })
+      const currency = data.items.find((item) => item.id === itemId)?.currency ?? 'RUB'
+      await updateItem.mutateAsync({ itemId, input: toItemInput(values, currency) })
       setEditingItemId(null)
     } catch (submitError) {
       setItemError(apiErrorMessage(submitError, t))
+    }
+  }
+
+  const handleRegenerate = async () => {
+    setSettingsError(null)
+    try {
+      await regenerateSlug.mutateAsync()
+    } catch (submitError) {
+      setSettingsError(apiErrorMessage(submitError, t))
     }
   }
 
@@ -130,7 +140,12 @@ export function WishlistEditorPage() {
     if (!window.confirm(t('items.confirmDelete'))) {
       return
     }
-    await deleteItem.mutateAsync(itemId)
+    setItemError(null)
+    try {
+      await deleteItem.mutateAsync(itemId)
+    } catch (submitError) {
+      setItemError(apiErrorMessage(submitError, t))
+    }
   }
 
   const move = (index: number, direction: number) => {
@@ -140,7 +155,9 @@ export function WishlistEditorPage() {
     }
     const ids = data.items.map((item) => item.id)
     ;[ids[index], ids[target]] = [ids[target], ids[index]]
-    reorderItems.mutate(ids)
+    reorderItems.mutate(ids, {
+      onError: (submitError) => setItemError(apiErrorMessage(submitError, t)),
+    })
   }
 
   return (
@@ -166,7 +183,7 @@ export function WishlistEditorPage() {
           </button>
           <button
             type="button"
-            onClick={() => regenerateSlug.mutate()}
+            onClick={() => void handleRegenerate()}
             disabled={regenerateSlug.isPending}
             className="rounded-app border border-border px-3 py-2 text-sm hover:bg-border/50 disabled:opacity-50"
           >
@@ -174,8 +191,10 @@ export function WishlistEditorPage() {
           </button>
         </div>
         <p className="mt-2 text-xs text-muted">
-          {t('dashboard.itemsCount', { count: data.itemCount })} ·{' '}
-          {t('dashboard.reservedCount', { count: data.reservedCount })}
+          {t('dashboard.itemsCount', { count: data.itemCount })}
+          {!hideReservations && (
+            <> · {t('dashboard.reservedCount', { count: data.reservedCount })}</>
+          )}
         </p>
 
         <div className="mt-4 flex items-center gap-4">
@@ -234,15 +253,17 @@ export function WishlistEditorPage() {
                               · {item.price} {item.currency}
                             </span>
                           )}
-                          <span
-                            className={
-                              item.isReserved
-                                ? 'rounded-full bg-primary/15 px-2 py-0.5 text-primary'
-                                : 'rounded-full bg-border/60 px-2 py-0.5'
-                            }
-                          >
-                            {item.isReserved ? t('items.reserved') : t('items.free')}
-                          </span>
+                          {!hideReservations && (
+                            <span
+                              className={
+                                item.isReserved
+                                  ? 'rounded-full bg-primary/15 px-2 py-0.5 text-primary'
+                                  : 'rounded-full bg-border/60 px-2 py-0.5'
+                              }
+                            >
+                              {item.isReserved ? t('items.reserved') : t('items.free')}
+                            </span>
+                          )}
                         </div>
                         {item.url && (
                           <a

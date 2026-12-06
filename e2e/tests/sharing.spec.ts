@@ -69,14 +69,25 @@ test.describe('sharing, guest reservation and surprise protection', () => {
     await guest.reload()
     await expect(guest.locator('li').filter({ hasText: 'Плед' }).getByText('Вы взяли')).toBeVisible()
 
-    // --- Flow 4: owner sees "Занято" but not the reserver's name ----------
+    // --- Flow 4: surprise protection — owner sees no bookings by default --
     await page.reload()
     const shareSection = page
       .locator('section')
       .filter({ has: page.getByRole('heading', { name: 'Публичная ссылка' }) })
+    // hideReservationsFromOwner defaults to true: no count, no badge.
+    await expect(shareSection).not.toContainText('Занято')
+    await expect(itemRow(page, 'Плед').getByText('Занято', { exact: true })).toHaveCount(0)
+    // The guest's name must never leak to the owner.
+    await expect(page.locator('body')).not.toContainText(guestName)
+
+    // Turning the setting off reveals only the aggregate, never the name.
+    const settingsSection = page
+      .locator('section')
+      .filter({ has: page.getByRole('heading', { name: 'Настройки', exact: true }) })
+    await settingsSection.getByRole('checkbox').uncheck()
+    await settingsSection.getByRole('button', { name: 'Сохранить' }).click()
     await expect(shareSection).toContainText('Занято: 1')
     await expect(itemRow(page, 'Плед').getByText('Занято', { exact: true })).toBeVisible()
-    // Surprise protection: the guest's name must not leak to the owner.
     await expect(page.locator('body')).not.toContainText(guestName)
 
     // --- Flow 3 continued: manage the reservation -------------------------
