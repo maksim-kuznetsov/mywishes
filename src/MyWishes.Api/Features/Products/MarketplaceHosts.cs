@@ -64,6 +64,13 @@ public static partial class MarketplaceHosts
             return false;
         }
 
+        // Spec §5.3: без user-info; порт только 443 (или отсутствует). Схема уже https-only,
+        // поэтому 80 здесь невалиден: explicit не-443 порт отклоняем.
+        if (!string.IsNullOrEmpty(uri.UserInfo) || !uri.IsDefaultPort)
+        {
+            return false;
+        }
+
         if (!IsAllowedHost(uri.Host))
         {
             return false;

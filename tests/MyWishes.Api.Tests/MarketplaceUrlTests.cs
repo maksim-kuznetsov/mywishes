@@ -9,6 +9,7 @@ public class MarketplaceUrlTests
     [InlineData("https://www.wildberries.ru/catalog/150129790/detail.aspx", Marketplace.Wildberries, "150129790")]
     [InlineData("https://wb.ru/catalog/150129790/detail.aspx", Marketplace.Wildberries, "150129790")]
     [InlineData("https://www.ozon.ru/product/naushniki-1234567890/", Marketplace.Ozon, "1234567890")]
+    [InlineData("https://www.ozon.ru:443/product/x-1/", Marketplace.Ozon, "1")]
     [InlineData("https://market.yandex.ru/product--naushniki/1728212345", Marketplace.YandexMarket, "1728212345")]
     public void TryParse_extracts_marketplace_and_id(string url, Marketplace expected, string id)
     {
@@ -22,6 +23,9 @@ public class MarketplaceUrlTests
     [InlineData("https://wildberries.ru.evil.com/catalog/1/detail.aspx")]
     [InlineData("https://example.com/product/1")]
     [InlineData("https://www.ozon.ru/category/telefony/")]
+    [InlineData("https://user:pass@www.wildberries.ru/catalog/1/detail.aspx")]
+    [InlineData("https://www.ozon.ru:8443/product/x-1/")]
+    [InlineData("http://www.wildberries.ru/catalog/150129790/detail.aspx")]
     public void TryParse_rejects_non_marketplace_or_missing_id(string url)
         => Assert.False(MarketplaceHosts.TryParse(url, out _, out _));
 

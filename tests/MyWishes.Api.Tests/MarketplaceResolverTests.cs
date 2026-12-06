@@ -17,6 +17,17 @@ public class MarketplaceResolverTests
         }
     }
 
+    private sealed class CancellingResolver(Marketplace marketplace) : IProductResolver
+    {
+        public Marketplace Marketplace => marketplace;
+
+        public Task<ProductInfo?> ResolveAsync(string id, Uri source, CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+            throw new OperationCanceledException(ct);
+        }
+    }
+
     private static MarketplaceResolver Build(params IProductResolver[] resolvers) =>
         new(resolvers, new MemoryCache(new MemoryCacheOptions()), NullLogger<MarketplaceResolver>.Instance);
 
@@ -78,5 +89,16 @@ public class MarketplaceResolverTests
     {
         var result = await Build().ResolveAsync(Marketplace.Ozon, "1", new Uri("https://www.ozon.ru/product/x-1/"), default);
         Assert.False(result.Resolved);
+    }
+
+    [Fact]
+    public async Task Caller_cancellation_is_rethrown_and_not_cached_as_failure()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        var resolver = Build(new CancellingResolver(Marketplace.Ozon));
+
+        await Assert.ThrowsAsync<OperationCanceledException>(
+            () => resolver.ResolveAsync(Marketplace.Ozon, "1", new Uri("https://www.ozon.ru/product/x-1/"), cts.Token));
     }
 }
