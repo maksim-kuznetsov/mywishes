@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/lib/apiClient'
+import { apiErrorMessage } from '@/lib/errorText'
 import { useDeleteReservation, useReservation, useUpdateReservation } from '@/features/reservations/queries'
 
 export function ManageReservationPage() {
@@ -11,6 +12,7 @@ export function ManageReservationPage() {
   const updateReservation = useUpdateReservation()
   const deleteReservation = useDeleteReservation()
   const [cancelled, setCancelled] = useState(false)
+  const [actionError, setActionError] = useState<string | null>(null)
 
   if (cancelled) {
     return (
@@ -43,8 +45,22 @@ export function ManageReservationPage() {
     if (!window.confirm(t('reservations.confirmCancel'))) {
       return
     }
-    await deleteReservation.mutateAsync(token)
-    setCancelled(true)
+    setActionError(null)
+    try {
+      await deleteReservation.mutateAsync(token)
+      setCancelled(true)
+    } catch (submitError) {
+      setActionError(apiErrorMessage(submitError, t))
+    }
+  }
+
+  const markPurchased = async () => {
+    setActionError(null)
+    try {
+      await updateReservation.mutateAsync({ token, status: 'Purchased' })
+    } catch (submitError) {
+      setActionError(apiErrorMessage(submitError, t))
+    }
   }
 
   return (
@@ -70,11 +86,17 @@ export function ManageReservationPage() {
         </dl>
       </div>
 
+      {actionError && (
+        <p className="rounded-app border border-accent/40 bg-accent/10 px-3 py-2 text-xs text-accent">
+          {actionError}
+        </p>
+      )}
+
       <div className="flex gap-3">
         <button
           type="button"
-          onClick={() => void updateReservation.mutateAsync({ token, status: 'Purchased' })}
-          disabled={updateReservation.isPending}
+          onClick={() => void markPurchased()}
+          disabled={updateReservation.isPending || data.status === 'Purchased'}
           className="flex-1 rounded-app bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
         >
           {t('reservation.markPurchased')}
