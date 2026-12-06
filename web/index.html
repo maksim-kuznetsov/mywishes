@@ -6,6 +6,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MyWishes — вишлисты без спойлеров</title>
     <meta name="description" content="Делитесь списком желаний перед днём рождения — без спойлеров." />
+    <script>
+      // Применяем тему до гидратации, чтобы не было вспышки неверной темы (FOUC).
+      ;(function () {
+        try {
+          var theme = localStorage.getItem('mywishes.theme') || 'system'
+          var dark =
+            theme === 'dark' ||
+            (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.classList.toggle('dark', dark)
+        } catch (error) {
+          /* ignore */
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { useTheme } from 'next-themes'
+import { useTheme } from '@/features/theme/ThemeProvider'
 
 export function ThemeSwitcher() {
   const { t } = useTranslation()
@@ -8,8 +8,8 @@ export function ThemeSwitcher() {
   return (
     <select
       aria-label={t('common.theme')}
-      value={theme ?? 'system'}
-      onChange={(event) => setTheme(event.target.value)}
+      value={theme}
+      onChange={(event) => setTheme(event.target.value as 'light' | 'dark' | 'system')}
       className="rounded-app border border-border bg-transparent px-2 py-1 text-xs"
     >
       <option value="system">{t('common.themeSystem')}</option>

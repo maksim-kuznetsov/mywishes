@@ -61,6 +61,18 @@ dotnet ef migrations add <Name> --project src/MyWishes.Api --startup-project src
 cd web; npm run lint; npm run build
 ```
 
+## E2E (Playwright)
+
+Требуется запущенный PostgreSQL (`docker compose up -d postgres`) и применённые миграции.
+Конфиг сам поднимает API и Vite dev-сервер.
+
+```powershell
+cd e2e
+npm ci
+npx playwright install chromium
+npm run test:e2e
+```
+
 ## Этапы
 
 | Этап | Содержание | Статус |
