@@ -215,7 +215,7 @@ public static class WishlistEndpoints
             return NotFound();
         }
 
-        if (request.ItemIds.Any(id => wishlist.Items.All(item => item.Id != id)))
+        if (request.ItemIds.Any(requestedId => wishlist.Items.All(item => item.Id != requestedId)))
         {
             return ApiError.Of(StatusCodes.Status400BadRequest, "validation_failed", "Unknown wish item id.");
         }

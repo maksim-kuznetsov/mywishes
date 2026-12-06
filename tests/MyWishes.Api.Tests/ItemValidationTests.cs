@@ -97,6 +97,17 @@ public class ItemValidationTests(MyWishesApiFactory factory) : IClassFixture<MyW
     }
 
     [Fact]
+    public async Task Protocol_relative_image_url_is_rejected()
+    {
+        var seed = await SeedAsync(factory);
+
+        var response = await seed.Owner.PostJsonAsync(
+            $"/api/wishlists/{seed.ListId}/items", Item(imageUrl: "//evil.example.com/x.png"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Price_above_numeric_12_2_is_rejected()
     {
         var seed = await SeedAsync(factory);

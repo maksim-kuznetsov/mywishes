@@ -80,9 +80,10 @@ public class WishItemEndpointsTests(MyWishesApiFactory factory) : IClassFixture<
     public async Task Put_returns_masked_isReserved_when_hidden()
     {
         var seed = await SeedAsync(factory, hidden: true);
-        await factory.CreateApiClient().PostJsonAsync(
+        var reserve = await factory.CreateApiClient().PostJsonAsync(
             $"/api/public/items/{seed.ItemId}/reservations",
             new { name = "Alice", email = (string?)null, note = (string?)null });
+        Assert.Equal(HttpStatusCode.Created, reserve.StatusCode);
 
         var response = await seed.Owner.PutJsonAsync($"/api/items/{seed.ItemId}", ItemPayload());
 

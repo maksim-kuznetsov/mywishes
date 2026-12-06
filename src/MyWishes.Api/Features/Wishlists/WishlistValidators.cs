@@ -106,6 +106,12 @@ file static class ItemUrlValidation
             return true;
         }
 
+        // Отклоняем протокол-относительные (//host) и варианты с обратным слешем (\\host).
+        if (value.Contains('\\') || value.StartsWith("//", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
         if (value.StartsWith('/') && Uri.TryCreate(value, UriKind.Relative, out _))
         {
             return true;

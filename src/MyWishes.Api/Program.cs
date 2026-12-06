@@ -191,7 +191,7 @@ public partial class Program
     public static string MaskRequestPath(PathString path)
     {
         var value = path.Value ?? string.Empty;
-        return value.StartsWith(ReservationPathPrefix, StringComparison.Ordinal) && value.Length > ReservationPathPrefix.Length
+        return value.StartsWith(ReservationPathPrefix, StringComparison.OrdinalIgnoreCase) && value.Length > ReservationPathPrefix.Length
             ? ReservationPathPrefix + "***"
             : value;
     }

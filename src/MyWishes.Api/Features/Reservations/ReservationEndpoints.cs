@@ -150,9 +150,14 @@ public static class ReservationEndpoints
     private static IResult AlreadyReserved() =>
         ApiError.Of(StatusCodes.Status409Conflict, "already_reserved", "This item is already reserved.");
 
-    /// <summary>Нарушение уникальности <c>WishItemId</c> (гонка на бронь), а не любая ошибка БД.</summary>
+    /// <summary>Нарушение уникальности именно <c>WishItemId</c> (гонка на бронь), а не любая ошибка БД.</summary>
     public static bool IsDuplicateReservationViolation(DbUpdateException exception) =>
-        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
+        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } postgres
+        && IsWishItemIdUniqueViolation(postgres.ConstraintName);
+
+    /// <summary>Именно индекс <c>IX_Reservations_WishItemId</c>, а не <c>ManageToken</c> или PK.</summary>
+    public static bool IsWishItemIdUniqueViolation(string? constraintName) =>
+        constraintName == "IX_Reservations_WishItemId";
 
     private static IResult NotFound() =>
         ApiError.Of(StatusCodes.Status404NotFound, "not_found", "Reservation not found.");

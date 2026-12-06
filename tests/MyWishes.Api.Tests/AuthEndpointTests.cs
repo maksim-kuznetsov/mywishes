@@ -59,6 +59,22 @@ public class AuthEndpointTests(MyWishesApiFactory factory) : IClassFixture<MyWis
     }
 
     [Fact]
+    public async Task Register_rejects_password_without_ascii_case()
+    {
+        // Identity проверяет ASCII-диапазоны ('a'-'z'/'A'-'Z'), поэтому кириллический
+        // пароль отклоняется нашим валидатором как validation_failed (а не registration_failed из UserManager).
+        var client = factory.CreateApiClient();
+
+        var response = await client.PostJsonAsync(
+            "/api/auth/register", Register($"user_{Guid.NewGuid():N}@example.com", "Пароль123!"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(
+            "validation_failed",
+            (await response.ReadJsonAsync()).GetProperty("error").GetProperty("code").GetString());
+    }
+
+    [Fact]
     public async Task Register_login_me_roundtrip()
     {
         var email = $"user_{Guid.NewGuid():N}@example.com";

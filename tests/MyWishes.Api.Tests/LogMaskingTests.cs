@@ -7,6 +7,7 @@ public class LogMaskingTests
     [Theory]
     [InlineData("/api/public/reservations/abc123", "/api/public/reservations/***")]
     [InlineData("/api/public/reservations/ABC-123_xyz", "/api/public/reservations/***")]
+    [InlineData("/API/Public/Reservations/abc123", "/api/public/reservations/***")]
     [InlineData("/api/wishlists/1", "/api/wishlists/1")]
     [InlineData("/api/public/wishlists/slug", "/api/public/wishlists/slug")]
     [InlineData("/", "/")]
