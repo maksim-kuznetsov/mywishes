@@ -1,0 +1,72 @@
+{
+  "app": {
+    "name": "MyWishes",
+    "tagline": "Делитесь желаниями перед днём рождения"
+  },
+  "nav": {
+    "dashboard": "Мои списки",
+    "login": "Войти",
+    "register": "Регистрация",
+    "logout": "Выйти"
+  },
+  "landing": {
+    "title": "Ваш вишлист — без спойлеров",
+    "subtitle": "Соберите список желаний и поделитесь ссылкой. Дарители отметят подарки, а вы не узнаете, кто что взял.",
+    "cta": "Создать список",
+    "feature1Title": "Ссылка и QR",
+    "feature1Text": "Поделитесь списком в один клик — регистрация гостям не нужна.",
+    "feature2Title": "Без дублей",
+    "feature2Text": "Как только подарок занят, другие это видят — но не вы.",
+    "feature3Title": "Сюрприз сохранён",
+    "feature3Text": "Кто и что дарит, не видно владельцу списка никогда."
+  },
+  "auth": {
+    "loginTitle": "Вход",
+    "registerTitle": "Регистрация",
+    "email": "Email",
+    "password": "Пароль",
+    "displayName": "Отображаемое имя",
+    "submitLogin": "Войти",
+    "submitRegister": "Зарегистрироваться",
+    "haveAccount": "Уже есть аккаунт?",
+    "noAccount": "Нет аккаунта?"
+  },
+  "dashboard": {
+    "title": "Мои списки",
+    "empty": "Пока нет ни одного списка.",
+    "create": "Новый список",
+    "openPublic": "Публичная страница"
+  },
+  "wishlist": {
+    "editTitle": "Редактор списка",
+    "items": "Желания",
+    "addItem": "Добавить желание",
+    "reservedCount": "Занято: {{reserved}} из {{total}}"
+  },
+  "publicPage": {
+    "reserve": "Я подарю",
+    "reserved": "Занято",
+    "reservedByYou": "Вы взяли",
+    "daysUntil_one": "До события {{count}} день",
+    "daysUntil_few": "До события {{count}} дня",
+    "daysUntil_many": "До события {{count}} дней",
+    "daysUntil_other": "До события {{count}} дней"
+  },
+  "reservation": {
+    "title": "Ваша бронь",
+    "cancel": "Отменить бронь",
+    "markPurchased": "Отметить «куплено»",
+    "statusReserved": "Зарезервировано",
+    "statusPurchased": "Куплено"
+  },
+  "common": {
+    "loading": "Загрузка…",
+    "notFound": "Страница не найдена",
+    "backHome": "На главную",
+    "language": "Язык",
+    "theme": "Тема",
+    "themeLight": "Светлая",
+    "themeDark": "Тёмная",
+    "themeSystem": "Системная"
+  }
+}

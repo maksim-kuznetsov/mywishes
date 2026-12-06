@@ -1,0 +1,73 @@
+# MyWishes
+
+Веб-приложение для обмена списками желаний перед днём рождения.
+Главная особенность — **защита сюрприза**: даритель отмечает подарок как «я беру», но владелец
+списка этого не видит.
+
+Полное описание — в [`docs/DESIGN.md`](docs/DESIGN.md).
+
+## Стек
+
+- **Backend:** ASP.NET Core (.NET 10) Minimal API, EF Core + PostgreSQL, ASP.NET Core Identity, Serilog
+- **Frontend:** Vite + React 19 + TypeScript, TanStack Query, React Router, TailwindCSS v4, i18next (ru/en)
+- **Инфра:** Docker Compose (api + postgres), GitHub Actions CI
+
+## Структура
+
+```
+src/MyWishes.Api/      Web API (Domain, Data, Features, Common)
+tests/MyWishes.Api.Tests/  xUnit + WebApplicationFactory + Testcontainers
+web/                   React SPA
+docs/DESIGN.md         Проектная документация
+docker-compose.yml     Локальный запуск api + postgres
+```
+
+## Запуск локально
+
+### 1. База данных
+
+```powershell
+docker compose up -d postgres
+```
+
+### 2. Backend
+
+```powershell
+dotnet tool restore                       # ставит dotnet-ef из манифеста
+dotnet ef database update --project src/MyWishes.Api --startup-project src/MyWishes.Api
+dotnet run --project src/MyWishes.Api     # http://localhost:5000
+```
+
+- Health: `GET http://localhost:5000/health`
+- OpenAPI (dev): `http://localhost:5000/openapi/v1.json`
+
+### 3. Frontend
+
+```powershell
+cd web
+npm install
+npm run dev                                # http://localhost:5173 (прокси /api → :5000)
+```
+
+## Полезные команды
+
+```powershell
+# Backend
+dotnet build MyWishes.slnx
+dotnet test  MyWishes.slnx
+dotnet ef migrations add <Name> --project src/MyWishes.Api --startup-project src/MyWishes.Api --output-dir Data/Migrations
+
+# Frontend
+cd web; npm run lint; npm run build
+```
+
+## Этапы
+
+| Этап | Содержание | Статус |
+|---|---|---|
+| 0 | Каркас: solution, API, SPA, docker, миграции, CI | ✅ |
+| 1 | Auth: регистрация / вход / выход / me | ⏳ |
+| 2 | Вишлисты и желания (CRUD владельца) | ⏳ |
+| 3 | Публичная страница по ссылке + шаринг (QR) | ⏳ |
+| 4 | Резервации: create / manage / cancel + правила сюрприза | ⏳ |
+| 5 | Полировка: обратный отсчёт, загрузка картинок, темы | ⏳ |

@@ -1,0 +1,70 @@
+{
+  "app": {
+    "name": "MyWishes",
+    "tagline": "Share your wishes before the birthday"
+  },
+  "nav": {
+    "dashboard": "My lists",
+    "login": "Sign in",
+    "register": "Sign up",
+    "logout": "Sign out"
+  },
+  "landing": {
+    "title": "Your wishlist, without spoilers",
+    "subtitle": "Build a wishlist and share a link. Givers mark gifts as taken — and you never find out who took what.",
+    "cta": "Create a list",
+    "feature1Title": "Link and QR",
+    "feature1Text": "Share your list in one click — guests don't need an account.",
+    "feature2Title": "No duplicates",
+    "feature2Text": "Once a gift is taken, others see it — but not you.",
+    "feature3Title": "Surprise kept",
+    "feature3Text": "Who gives what is never visible to the list owner."
+  },
+  "auth": {
+    "loginTitle": "Sign in",
+    "registerTitle": "Sign up",
+    "email": "Email",
+    "password": "Password",
+    "displayName": "Display name",
+    "submitLogin": "Sign in",
+    "submitRegister": "Create account",
+    "haveAccount": "Already have an account?",
+    "noAccount": "No account yet?"
+  },
+  "dashboard": {
+    "title": "My lists",
+    "empty": "No lists yet.",
+    "create": "New list",
+    "openPublic": "Public page"
+  },
+  "wishlist": {
+    "editTitle": "List editor",
+    "items": "Wishes",
+    "addItem": "Add a wish",
+    "reservedCount": "Reserved: {{reserved}} of {{total}}"
+  },
+  "publicPage": {
+    "reserve": "I'll give this",
+    "reserved": "Taken",
+    "reservedByYou": "You took this",
+    "daysUntil_one": "{{count}} day to go",
+    "daysUntil_other": "{{count}} days to go"
+  },
+  "reservation": {
+    "title": "Your reservation",
+    "cancel": "Cancel reservation",
+    "markPurchased": "Mark as purchased",
+    "statusReserved": "Reserved",
+    "statusPurchased": "Purchased"
+  },
+  "common": {
+    "loading": "Loading…",
+    "notFound": "Page not found",
+    "backHome": "Back home",
+    "language": "Language",
+    "theme": "Theme",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeSystem": "System"
+  }
+}
