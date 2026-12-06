@@ -9,6 +9,12 @@ export function Layout() {
   const { t } = useTranslation()
   const { user, isLoading, logout } = useAuth()
 
+  const handleLogout = () => {
+    void logout().catch(() => {
+      // Проглатываем reject, чтобы не было непойманного исключения; сессия остаётся.
+    })
+  }
+
   return (
     <div className="flex min-h-screen flex-col">
       <header className="border-b border-border bg-card/60 backdrop-blur">
@@ -32,7 +38,7 @@ export function Layout() {
                 <span className="hidden text-muted sm:inline">{user.displayName}</span>
                 <button
                   type="button"
-                  onClick={() => void logout()}
+                  onClick={handleLogout}
                   className="rounded-app border border-border px-3 py-1.5 hover:bg-border/50"
                 >
                   {t('nav.logout')}

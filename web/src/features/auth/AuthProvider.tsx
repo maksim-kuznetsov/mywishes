@@ -34,8 +34,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   })
 
   const handleAuthenticated = (user: AuthUser) => {
-    // Токен antiforgery привязан к личности -> после смены пользователя выпускаем новый.
+    // Смена личности: чистим кэш прежнего пользователя и выпускаем новый CSRF-токен.
     resetCsrfToken()
+    queryClient.clear()
     queryClient.setQueryData(ME_KEY, user)
   }
 
@@ -45,6 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     mutationFn: logoutRequest,
     onSuccess: () => {
       resetCsrfToken()
+      queryClient.clear()
       queryClient.setQueryData(ME_KEY, null)
     },
   })
