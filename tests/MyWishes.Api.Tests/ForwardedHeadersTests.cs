@@ -16,6 +16,6 @@ public class ForwardedHeadersTests(MyWishesApiFactory factory) : IClassFixture<M
         Assert.True(options.ForwardedHeaders.HasFlag(ForwardedHeaders.XForwardedProto));
         Assert.True(options.ForwardedHeaders.HasFlag(ForwardedHeaders.XForwardedFor));
         Assert.Empty(options.KnownProxies);
-        Assert.Empty(options.KnownNetworks);
+        Assert.Empty(options.KnownIPNetworks);
     }
 }
