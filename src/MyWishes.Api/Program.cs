@@ -1,4 +1,5 @@
 using FluentValidation;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
@@ -160,6 +161,16 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();
 });
+
+// Ключи DataProtection (шифрование cookie входа и antiforgery) пишем на диск,
+// иначе при пересоздании контейнера они теряются и всех разлогинит.
+var keysPath = builder.Configuration.GetValue<string>("DataProtection:KeysPath")
+    ?? Path.Combine(builder.Environment.ContentRootPath, "storage", "keys");
+Directory.CreateDirectory(keysPath);
+builder.Services
+    .AddDataProtection()
+    .SetApplicationName("MyWishes")
+    .PersistKeysToFileSystem(new DirectoryInfo(keysPath));
 
 var app = builder.Build();
 
