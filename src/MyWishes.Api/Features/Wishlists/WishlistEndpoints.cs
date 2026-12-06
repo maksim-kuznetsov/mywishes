@@ -55,7 +55,7 @@ public static class WishlistEndpoints
                 wishlist.ThemePreset,
                 wishlist.HideReservationsFromOwner,
                 wishlist.Items.Count,
-                wishlist.Items.Count(item => item.Reservation != null),
+                wishlist.HideReservationsFromOwner ? 0 : wishlist.Items.Count(item => item.Reservation != null),
                 wishlist.CreatedAt,
                 wishlist.UpdatedAt))
             .ToListAsync();
@@ -152,20 +152,16 @@ public static class WishlistEndpoints
 
     private static async Task<IResult> ListItemsAsync(Guid id, HttpContext http, AppDbContext db)
     {
-        var userId = http.User.GetUserId();
-        var owned = await db.Wishlists.AnyAsync(wishlist => wishlist.Id == id && wishlist.OwnerId == userId);
-        if (!owned)
+        var wishlist = await FindOwnedAsync(db, id, http.User.GetUserId(), includeItems: true);
+        if (wishlist is null)
         {
             return NotFound();
         }
 
-        var items = await db.WishItems
-            .Where(item => item.WishlistId == id)
-            .Include(item => item.Reservation)
+        return Results.Ok(wishlist.Items
             .OrderBy(item => item.SortOrder)
-            .ToListAsync();
-
-        return Results.Ok(items.Select(item => item.ToResponse()).ToList());
+            .Select(item => item.ToResponse(wishlist.HideReservationsFromOwner))
+            .ToList());
     }
 
     private static async Task<IResult> CreateItemAsync(
@@ -175,8 +171,8 @@ public static class WishlistEndpoints
         AppDbContext db)
     {
         var userId = http.User.GetUserId();
-        var owned = await db.Wishlists.AnyAsync(wishlist => wishlist.Id == id && wishlist.OwnerId == userId);
-        if (!owned)
+        var wishlist = await db.Wishlists.FirstOrDefaultAsync(w => w.Id == id && w.OwnerId == userId);
+        if (wishlist is null)
         {
             return NotFound();
         }
@@ -204,7 +200,7 @@ public static class WishlistEndpoints
         db.WishItems.Add(item);
         await db.SaveChangesAsync(http.RequestAborted);
 
-        return Results.Created($"/api/items/{item.Id}", item.ToResponse());
+        return Results.Created($"/api/items/{item.Id}", item.ToResponse(wishlist.HideReservationsFromOwner));
     }
 
     private static async Task<IResult> ReorderAsync(
@@ -240,7 +236,7 @@ public static class WishlistEndpoints
         wishlist.UpdatedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(http.RequestAborted);
 
-        return Results.Ok(wishlist.Items.OrderBy(item => item.SortOrder).Select(item => item.ToResponse()).ToList());
+        return Results.Ok(wishlist.Items.OrderBy(item => item.SortOrder).Select(item => item.ToResponse(wishlist.HideReservationsFromOwner)).ToList());
     }
 
     private static Task<Wishlist?> FindOwnedAsync(AppDbContext db, Guid id, Guid userId, bool includeItems)
