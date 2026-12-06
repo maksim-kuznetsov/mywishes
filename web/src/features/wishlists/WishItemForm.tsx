@@ -3,7 +3,10 @@ import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
 import { apiErrorMessage } from '@/lib/errorText'
+import { ApiError } from '@/lib/apiClient'
 import { uploadImage } from '@/features/uploads/api'
+import { useResolveProduct } from '@/features/products/queries'
+import { applyResolved } from '@/features/products/fill'
 import { priorities } from './types'
 import { wishItemFormSchema, type WishItemFormValues } from './forms'
 
@@ -19,6 +22,8 @@ type Props = {
 const fieldClass =
   'rounded-app border border-border bg-card px-3 py-2 text-sm outline-none focus:border-primary'
 
+type ResolveMessage = { kind: 'empty' | 'error' | 'otherCurrency'; text: string }
+
 export function WishItemForm({
   defaultValues,
   submitLabel,
@@ -33,15 +38,66 @@ export function WishItemForm({
     handleSubmit,
     control,
     setValue,
+    getValues,
     formState: { errors },
   } = useForm<WishItemFormValues>({
     resolver: zodResolver(wishItemFormSchema),
     defaultValues,
   })
 
+  const resolveProduct = useResolveProduct()
+  const [resolving, setResolving] = useState(false)
+  const [resolveMessage, setResolveMessage] = useState<ResolveMessage | null>(null)
+  const [resolveHidden, setResolveHidden] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
+  const url = useWatch({ control, name: 'url' })
   const imageUrl = useWatch({ control, name: 'imageUrl' })
+
+  const onResolve = async () => {
+    const currentUrl = getValues('url')?.trim()
+    if (!currentUrl) {
+      return
+    }
+
+    setResolving(true)
+    setResolveMessage(null)
+    try {
+      const resolved = await resolveProduct.mutateAsync(currentUrl)
+
+      if (!resolved.resolved) {
+        setResolveMessage({ kind: 'empty', text: t('items.resolveEmpty') })
+        return
+      }
+
+      const current = getValues()
+      const { values: next, currencySkipped } = applyResolved(current, resolved)
+      if (next.title !== current.title) {
+        setValue('title', next.title, { shouldDirty: true })
+      }
+      if (next.imageUrl !== current.imageUrl) {
+        setValue('imageUrl', next.imageUrl, { shouldDirty: true })
+      }
+      if (next.price !== current.price) {
+        setValue('price', next.price, { shouldDirty: true })
+      }
+      if (currencySkipped) {
+        setResolveMessage({ kind: 'otherCurrency', text: t('items.resolveOtherCurrency') })
+      }
+    } catch (resolveError) {
+      if (resolveError instanceof ApiError && resolveError.status === 404) {
+        setResolveHidden(true)
+        return
+      }
+      const text =
+        resolveError instanceof ApiError && resolveError.code === 'unsupported_marketplace'
+          ? t('items.resolveUnsupported')
+          : apiErrorMessage(resolveError, t)
+      setResolveMessage({ kind: 'error', text })
+    } finally {
+      setResolving(false)
+    }
+  }
 
   const onFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -83,13 +139,28 @@ export function WishItemForm({
       </label>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-sm">
-          <span>{t('items.url')}</span>
-          <input className={fieldClass} {...register('url')} />
+        <div className="flex flex-col gap-1 text-sm">
+          <label className="flex flex-col gap-1">
+            <span>{t('items.url')}</span>
+            <input className={fieldClass} {...register('url')} />
+          </label>
           {errors.url && (
             <span className="text-xs text-accent">{errors.url.message ?? t('errors.validation_failed')}</span>
           )}
-        </label>
+          {!resolveHidden && (
+            <>
+              <button
+                type="button"
+                onClick={() => void onResolve()}
+                disabled={resolving || isSubmitting || !url?.trim()}
+                className="self-start rounded-app border border-border px-3 py-2 text-sm hover:bg-border/50 disabled:opacity-50"
+              >
+                {resolving ? t('items.resolving') : t('items.resolve')}
+              </button>
+              {resolveMessage && <p className="text-xs text-muted">{resolveMessage.text}</p>}
+            </>
+          )}
+        </div>
 
         <label className="flex flex-col gap-1 text-sm">
           <span>{t('items.price')}</span>
