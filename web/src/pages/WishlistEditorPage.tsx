@@ -63,6 +63,7 @@ export function WishlistEditorPage() {
   const [addingItem, setAddingItem] = useState(false)
   const [editingItemId, setEditingItemId] = useState<string | null>(null)
   const [itemError, setItemError] = useState<string | null>(null)
+  const [linkError, setLinkError] = useState<string | null>(null)
 
   if (isLoading) {
     return <p className="py-16 text-center text-sm text-muted">{t('common.loading')}</p>
@@ -116,10 +117,9 @@ export function WishlistEditorPage() {
     }
   }
 
-  const handleUpdateItem = async (itemId: string, values: WishItemFormValues) => {
+  const handleUpdateItem = async (itemId: string, currency: string, values: WishItemFormValues) => {
     setItemError(null)
     try {
-      const currency = data.items.find((item) => item.id === itemId)?.currency ?? 'RUB'
       await updateItem.mutateAsync({ itemId, input: toItemInput(values, currency) })
       setEditingItemId(null)
     } catch (submitError) {
@@ -128,11 +128,11 @@ export function WishlistEditorPage() {
   }
 
   const handleRegenerate = async () => {
-    setSettingsError(null)
+    setLinkError(null)
     try {
       await regenerateSlug.mutateAsync()
     } catch (submitError) {
-      setSettingsError(apiErrorMessage(submitError, t))
+      setLinkError(apiErrorMessage(submitError, t))
     }
   }
 
@@ -155,6 +155,7 @@ export function WishlistEditorPage() {
     }
     const ids = data.items.map((item) => item.id)
     ;[ids[index], ids[target]] = [ids[target], ids[index]]
+    setItemError(null)
     reorderItems.mutate(ids, {
       onError: (submitError) => setItemError(apiErrorMessage(submitError, t)),
     })
@@ -190,9 +191,10 @@ export function WishlistEditorPage() {
             {t('wishlist.regenerate')}
           </button>
         </div>
+        {linkError && <p className="mt-2 text-xs text-accent">{linkError}</p>}
         <p className="mt-2 text-xs text-muted">
           {t('dashboard.itemsCount', { count: data.itemCount })}
-          {!hideReservations && (
+          {!data.hideReservationsFromOwner && (
             <> · {t('dashboard.reservedCount', { count: data.reservedCount })}</>
           )}
         </p>
@@ -239,7 +241,7 @@ export function WishlistEditorPage() {
                       submitLabel={t('items.save')}
                       isSubmitting={updateItem.isPending}
                       error={itemError}
-                      onSubmit={(values) => void handleUpdateItem(item.id, values)}
+                      onSubmit={(values) => void handleUpdateItem(item.id, item.currency, values)}
                       onCancel={() => setEditingItemId(null)}
                     />
                   ) : (
@@ -253,7 +255,7 @@ export function WishlistEditorPage() {
                               · {item.price} {item.currency}
                             </span>
                           )}
-                          {!hideReservations && (
+                          {!data.hideReservationsFromOwner && (
                             <span
                               className={
                                 item.isReserved
@@ -319,6 +321,12 @@ export function WishlistEditorPage() {
                 </li>
               ))}
             </ul>
+          )}
+
+          {itemError && !addingItem && editingItemId === null && (
+            <p className="rounded-app border border-accent/40 bg-accent/10 px-3 py-2 text-xs text-accent">
+              {itemError}
+            </p>
           )}
 
           {addingItem ? (

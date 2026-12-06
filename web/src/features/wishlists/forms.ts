@@ -18,6 +18,16 @@ function isHttpOrRelativePath(value: string): boolean {
   return value.startsWith('/') || isHttpUrl(value)
 }
 
+/** Разбор цены из текстового поля: запятая как разделитель, мусор → null. */
+function parsePrice(value: string | undefined): number | null {
+  const trimmed = value?.trim()
+  if (!trimmed) {
+    return null
+  }
+  const parsed = Number(trimmed.replace(',', '.'))
+  return Number.isFinite(parsed) ? parsed : null
+}
+
 export const wishlistFormSchema = z.object({
   title: z.string().min(1).max(200),
   description: z.string().max(2000).optional(),
@@ -46,13 +56,13 @@ export const wishItemFormSchema = z.object({
   url: z
     .string()
     .max(2000)
-    .refine((value) => value === '' || isHttpUrl(value), 'Must be an http(s) URL')
+    .refine((value) => value.trim() === '' || isHttpUrl(value.trim()), 'Must be an http(s) URL')
     .optional(),
   imageUrl: z
     .string()
     .max(1000)
     .refine(
-      (value) => value === '' || isHttpOrRelativePath(value),
+      (value) => value.trim() === '' || isHttpOrRelativePath(value.trim()),
       'Must be an http(s) URL or a relative path',
     )
     .optional(),
@@ -60,11 +70,11 @@ export const wishItemFormSchema = z.object({
     .string()
     .optional()
     .refine((value) => {
-      if (!value || !value.trim()) {
+      if (!value?.trim()) {
         return true
       }
-      const parsed = Number(value.replace(',', '.'))
-      return Number.isFinite(parsed) && parsed >= 0 && parsed <= PRICE_MAX
+      const parsed = parsePrice(value)
+      return parsed != null && parsed >= 0 && parsed <= PRICE_MAX
     }, 'Enter a valid price'),
   priority: z.enum(priorities),
 })
@@ -72,13 +82,12 @@ export const wishItemFormSchema = z.object({
 export type WishItemFormValues = z.infer<typeof wishItemFormSchema>
 
 export function toItemInput(values: WishItemFormValues, currency = 'RUB'): WishItemInput {
-  const parsedPrice = values.price?.trim() ? Number(values.price.replace(',', '.')) : null
   return {
     title: values.title.trim(),
     description: values.description?.trim() || null,
     url: values.url?.trim() || null,
     imageUrl: values.imageUrl?.trim() || null,
-    price: parsedPrice != null && Number.isFinite(parsedPrice) ? parsedPrice : null,
+    price: parsePrice(values.price),
     currency,
     priority: values.priority,
   }
