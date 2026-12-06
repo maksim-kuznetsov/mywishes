@@ -164,8 +164,11 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 
 // Ключи DataProtection (шифрование cookie входа и antiforgery) пишем на диск,
 // иначе при пересоздании контейнера они теряются и всех разлогинит.
-var keysPath = builder.Configuration.GetValue<string>("DataProtection:KeysPath")
-    ?? Path.Combine(builder.Environment.ContentRootPath, "storage", "keys");
+var keysPath = builder.Configuration.GetValue<string>("DataProtection:KeysPath");
+if (string.IsNullOrWhiteSpace(keysPath))
+{
+    keysPath = Path.Combine(builder.Environment.ContentRootPath, "storage", "keys");
+}
 Directory.CreateDirectory(keysPath);
 builder.Services
     .AddDataProtection()
