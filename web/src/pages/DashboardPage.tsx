@@ -93,7 +93,7 @@ export function DashboardPage() {
           <ul className="flex flex-col gap-4">
           {data.map((list) => (
             <li key={list.id} className="rounded-app border border-border bg-card p-5">
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                   <Link
                     to={`/app/lists/${list.id}`}
@@ -101,20 +101,20 @@ export function DashboardPage() {
                   >
                     {list.title}
                   </Link>
-                  <p className="mt-1 text-xs text-muted">
+                  <p className="mt-1 text-sm text-muted">
                     {t(`occasions.${list.occasionType}`)}
                     {list.birthdayDate ? ` · ${list.birthdayDate}` : ''}
                   </p>
-                  <p className="mt-2 text-xs text-muted">
+                  <p className="mt-2 text-sm text-muted">
                     {t('dashboard.itemsCount', { count: list.itemCount })}
                     {!list.hideReservationsFromOwner && (
                       <> · {t('dashboard.reservedCount', { count: list.reservedCount })}</>
                     )}
                   </p>
-                  <p className="mt-1 break-all text-xs text-muted">{publicUrl(list.slug)}</p>
+                  <p className="mt-1 break-all text-sm text-muted">{publicUrl(list.slug)}</p>
                 </div>
 
-                <div className="flex shrink-0 flex-col gap-2">
+                <div className="flex shrink-0 flex-row gap-2 sm:flex-col">
                   <Link
                     to={`/app/lists/${list.id}`}
                     className="rounded-app border border-border px-3 py-1.5 text-center text-sm hover:bg-border/50"
