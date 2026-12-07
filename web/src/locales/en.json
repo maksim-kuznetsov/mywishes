@@ -18,7 +18,10 @@
     "feature2Title": "No duplicates",
     "feature2Text": "Once a gift is taken, others see it — but not you.",
     "feature3Title": "Surprise kept",
-    "feature3Text": "Who gives what is never visible to the list owner."
+    "feature3Text": "Who gives what is never visible to the list owner.",
+    "recentTitle": "Recent lists",
+    "allLists": "All lists →",
+    "noLists": "No lists yet."
   },
   "auth": {
     "loginTitle": "Sign in",
