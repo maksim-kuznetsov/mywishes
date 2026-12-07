@@ -139,7 +139,13 @@
     "daysUntil_other": "{{count}} days to go",
     "comingSoon": "Gift reservations are coming soon.",
     "notFound": "List not found",
-    "empty": "No wishes in this list yet."
+    "empty": "No wishes in this list yet.",
+    "openInShop": "Open in shop",
+    "share": "Share",
+    "copied": "Copied",
+    "freeLeft_one": "{{count}} item left",
+    "freeLeft_other": "{{count}} items left",
+    "hideReserved": "Hide reserved"
   },
   "reservation": {
     "title": "Your reservation",
