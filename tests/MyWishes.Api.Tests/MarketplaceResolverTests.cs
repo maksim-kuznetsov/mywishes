@@ -85,6 +85,20 @@ public class MarketplaceResolverTests
     }
 
     [Fact]
+    public async Task Different_source_urls_with_same_product_id_do_not_share_cache()
+    {
+        // Ozon short links both parse to productId "0" (last digit group). Distinct source
+        // URLs must not collide in the cache, or one product's data is served for another.
+        var ozon = new FakeResolver(Marketplace.Ozon, () => new ProductInfo("T", null, 1m, "RUB"));
+        var resolver = Build(ozon);
+
+        await resolver.ResolveAsync(Marketplace.Ozon, "0", new Uri("https://ozon.ru/t/9ic0TPk"), default);
+        await resolver.ResolveAsync(Marketplace.Ozon, "0", new Uri("https://ozon.ru/t/Abc0"), default);
+
+        Assert.Equal(2, ozon.Calls);
+    }
+
+    [Fact]
     public async Task Missing_resolver_for_marketplace_returns_resolved_false()
     {
         var result = await Build().ResolveAsync(Marketplace.Ozon, "1", new Uri("https://www.ozon.ru/product/x-1/"), default);

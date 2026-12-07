@@ -29,7 +29,9 @@ public sealed class MarketplaceResolver(
         Uri source,
         CancellationToken ct)
     {
-        var cacheKey = $"{marketplace}:{productId}";
+        // Ключ — нормализованный source URL, а не productId: у коротких ссылок Ozon
+        // (/t/{code}) id общего вида, и разные ссылки давали бы коллизии (§5.3).
+        var cacheKey = $"{marketplace}:{source.AbsoluteUri}";
         if (cache.TryGetValue(cacheKey, out ResolvedProductResponse? cached) && cached is not null)
         {
             return cached;
