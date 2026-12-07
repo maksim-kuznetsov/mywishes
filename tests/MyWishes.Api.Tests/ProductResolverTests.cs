@@ -10,9 +10,11 @@ public class ProductResolverTests
     private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
     {
         public Uri? LastUri;
+        public string? LastUserAgent;
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken ct)
         {
             LastUri = r.RequestUri;
+            LastUserAgent = r.Headers.UserAgent.ToString();
             return Task.FromResult(responder(r));
         }
     }
@@ -20,19 +22,28 @@ public class ProductResolverTests
     private static HttpClient Client(StubHandler handler) => new(handler);
 
     [Fact]
-    public async Task Wildberries_hits_card_api_and_parses()
+    public async Task Wildberries_fetches_page_with_crawler_ua_and_parses_opengraph()
     {
         var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = new StringContent("""{"data":{"products":[{"name":"Кроссовки Nike","id":150129790,"sizes":[{"price":{"product":4999000}}]}]}}""")
+            Content = new StringContent(
+                "<meta property=\"og:title\" content=\"Кроссовки\"><meta property=\"og:image\" content=\"https://basket-54.wbbasket.ru/x.webp\">")
         });
-        var resolver = new WildberriesResolver(Client(handler));
+        var client = Client(handler);
+        // Как в проде: у клиента выставлен браузерный UA — резолвер должен перекрыть его краулерным.
+        client.DefaultRequestHeaders.UserAgent.ParseAdd(
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
+        var resolver = new WildberriesResolver(client);
 
         var info = await resolver.ResolveAsync("150129790", new Uri("https://www.wildberries.ru/catalog/150129790/detail.aspx"), default);
 
         Assert.NotNull(info);
-        Assert.Equal(49990m, info!.Price);
-        Assert.Contains("card.wb.ru", handler.LastUri!.Host);
+        Assert.Equal("Кроссовки", info!.Title);
+        Assert.Equal("https://basket-54.wbbasket.ru/x.webp", info.ImageUrl);
+        Assert.Equal("www.wildberries.ru", handler.LastUri!.Host);
+        // WB отдаёт OpenGraph только краулерным UA (браузерный → 498).
+        Assert.Contains("WhatsApp", handler.LastUserAgent!, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Mozilla", handler.LastUserAgent!, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -74,30 +85,44 @@ public class ProductResolverTests
     // --- Extra coverage for the binding controller rulings ---
 
     [Fact]
-    public async Task Wildberries_falls_back_to_opengraph_when_card_api_fails()
+    public async Task Wildberries_falls_back_to_card_api_when_page_has_no_opengraph()
     {
         var handler = new StubHandler(request => request.RequestUri!.Host.Contains("card.wb.ru", StringComparison.Ordinal)
-            ? new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("nope") }
+            ? new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"data":{"products":[{"name":"Кроссовки Nike","id":150129790,"sizes":[{"price":{"product":4999000}}]}]}}""")
+            }
             : new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StringContent("<meta property=\"og:title\" content=\"Кроссовки\">")
+                Content = new StringContent("<html>no opengraph here</html>")
             });
         var resolver = new WildberriesResolver(Client(handler));
 
         var info = await resolver.ResolveAsync("150129790", new Uri("https://www.wildberries.ru/catalog/150129790/detail.aspx"), default);
 
         Assert.NotNull(info);
-        Assert.Equal("Кроссовки", info!.Title);
+        Assert.Equal(49990m, info!.Price);
     }
 
     [Fact]
-    public async Task Wildberries_returns_null_for_non_numeric_id_without_calling_network()
+    public async Task Wildberries_skips_card_api_for_non_numeric_id()
     {
-        var handler = new StubHandler(_ => throw new InvalidOperationException("network must not be used"));
+        var cardCalls = 0;
+        var handler = new StubHandler(request =>
+        {
+            if (request.RequestUri!.Host.Contains("card.wb.ru", StringComparison.Ordinal))
+            {
+                cardCalls++;
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("<html>no opengraph here</html>") };
+        });
         var resolver = new WildberriesResolver(Client(handler));
 
-        Assert.Null(await resolver.ResolveAsync("abc", new Uri("https://www.wildberries.ru/catalog/150129790/detail.aspx"), default));
-        Assert.Null(handler.LastUri);
+        var info = await resolver.ResolveAsync("abc", new Uri("https://www.wildberries.ru/catalog/1/detail.aspx"), default);
+
+        Assert.Null(info);
+        Assert.Equal(0, cardCalls);
     }
 
     [Fact]

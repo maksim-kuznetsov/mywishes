@@ -3,31 +3,32 @@ using MyWishes.Api.Features.Products.Http;
 namespace MyWishes.Api.Features.Products.Resolvers;
 
 /// <summary>
-/// Резолвер Wildberries: сначала пробует публичное card-API (<c>card.wb.ru</c>) по цифровому
-/// id, при неудаче падает обратно на разбор HTML страницы-источника (OpenGraph/JSON-LD).
+/// Резолвер Wildberries. Основной путь — страница товара: WB отдаёт её с OpenGraph
+/// (og:title/og:image) только «краулерным» клиентам — так же делают превью в мессенджерах, —
+/// поэтому запрос идёт с crawler User-Agent (браузерный UA получает 498 antibot). Публичное
+/// card-API (<c>card.wb.ru</c>) заблокировано антиботом и оставлено резервным путём.
 /// </summary>
 public sealed class WildberriesResolver(HttpClient http) : IProductResolver
 {
     private const int MaxBytes = 2 * 1024 * 1024;
     private static readonly TimeSpan BodyTimeout = TimeSpan.FromSeconds(5);
 
+    // WB пускает к OG-версии страницы известные link-preview-боты; браузерный UA → 498.
+    private const string CrawlerUserAgent = "WhatsApp/2.19.81 A";
+
     public Marketplace Marketplace => Marketplace.Wildberries;
 
     public async Task<ProductInfo?> ResolveAsync(string productId, Uri source, CancellationToken ct)
     {
-        // card-API принимает только числовой nm; нечисловой id — сразу null.
-        if (!IsNumeric(productId))
+        // Страница по ссылке — рабочий путь (WB отдаёт OpenGraph краулерному UA).
+        var fromPage = await TryPageAsync(source, ct);
+        if (fromPage is not null)
         {
-            return null;
+            return fromPage;
         }
 
-        var fromApi = await TryCardApiAsync(productId, ct);
-        if (fromApi is not null)
-        {
-            return fromApi;
-        }
-
-        return await TryPageAsync(source, ct);
+        // Резерв: card-API принимает только числовой nm; нечисловой id пропускаем.
+        return IsNumeric(productId) ? await TryCardApiAsync(productId, ct) : null;
     }
 
     private async Task<ProductInfo?> TryCardApiAsync(string productId, CancellationToken ct)
@@ -71,7 +72,9 @@ public sealed class WildberriesResolver(HttpClient http) : IProductResolver
 
         try
         {
-            using var response = await http.GetAsync(source, HttpCompletionOption.ResponseHeadersRead, token);
+            using var request = new HttpRequestMessage(HttpMethod.Get, source);
+            request.Headers.TryAddWithoutValidation("User-Agent", CrawlerUserAgent);
+            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
             if (!response.IsSuccessStatusCode)
             {
                 return null;
