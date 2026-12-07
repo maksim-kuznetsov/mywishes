@@ -141,7 +141,15 @@
     "daysUntil_other": "До события {{count}} дней",
     "comingSoon": "Бронирование подарков появится совсем скоро.",
     "notFound": "Список не найден",
-    "empty": "В списке пока нет желаний."
+    "empty": "В списке пока нет желаний.",
+    "openInShop": "Открыть в магазине",
+    "share": "Поделиться",
+    "copied": "Скопировано",
+    "freeLeft_one": "остался {{count}} свободный",
+    "freeLeft_few": "осталось {{count}} свободных",
+    "freeLeft_many": "осталось {{count}} свободных",
+    "freeLeft_other": "осталось {{count}} свободных",
+    "hideReserved": "Скрыть занятое"
   },
   "reservation": {
     "title": "Ваша бронь",

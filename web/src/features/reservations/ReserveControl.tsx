@@ -136,7 +136,7 @@ export function ReserveControl({ item }: { item: PublicWishItem }) {
           setError(null)
           setOpen(true)
         }}
-        className="mt-auto rounded-app bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+        className="mt-auto w-full rounded-app border border-primary px-4 py-2 text-sm font-medium text-primary hover:bg-primary/10"
       >
         {t('publicPage.reserve')}
       </button>
