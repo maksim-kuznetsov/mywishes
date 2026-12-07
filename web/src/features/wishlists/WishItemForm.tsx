@@ -120,6 +120,40 @@ export function WishItemForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3" noValidate>
+      <div className="flex flex-col gap-1 text-sm">
+        <label className="flex flex-col gap-1">
+          <span>{t('items.url')}</span>
+          <input
+            className={fieldClass}
+            {...register('url', { onChange: () => setResolveMessage(null) })}
+          />
+        </label>
+        {errors.url && (
+          <span className="text-xs text-accent">{errors.url.message ?? t('errors.validation_failed')}</span>
+        )}
+        {!resolveHidden && (
+          <>
+            <button
+              type="button"
+              onClick={() => void onResolve()}
+              disabled={resolving || isSubmitting || !url?.trim()}
+              className="self-start rounded-app border border-border px-3 py-2 text-sm hover:bg-border/50 disabled:opacity-50"
+            >
+              {resolving ? t('items.resolving') : t('items.resolve')}
+            </button>
+            {resolveMessage && (
+              <p
+                className={`text-xs ${
+                  resolveMessage.kind === 'otherCurrency' ? 'text-muted' : 'text-accent'
+                }`}
+              >
+                {resolveMessage.text}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+
       <label className="flex flex-col gap-1 text-sm">
         <span>{t('items.title')}</span>
         <input className={fieldClass} {...register('title')} />
@@ -138,49 +172,13 @@ export function WishItemForm({
         )}
       </label>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="flex flex-col gap-1 text-sm">
-          <label className="flex flex-col gap-1">
-            <span>{t('items.url')}</span>
-            <input
-              className={fieldClass}
-              {...register('url', { onChange: () => setResolveMessage(null) })}
-            />
-          </label>
-          {errors.url && (
-            <span className="text-xs text-accent">{errors.url.message ?? t('errors.validation_failed')}</span>
-          )}
-          {!resolveHidden && (
-            <>
-              <button
-                type="button"
-                onClick={() => void onResolve()}
-                disabled={resolving || isSubmitting || !url?.trim()}
-                className="self-start rounded-app border border-border px-3 py-2 text-sm hover:bg-border/50 disabled:opacity-50"
-              >
-                {resolving ? t('items.resolving') : t('items.resolve')}
-              </button>
-              {resolveMessage && (
-                <p
-                  className={`text-xs ${
-                    resolveMessage.kind === 'otherCurrency' ? 'text-muted' : 'text-accent'
-                  }`}
-                >
-                  {resolveMessage.text}
-                </p>
-              )}
-            </>
-          )}
-        </div>
-
-        <label className="flex flex-col gap-1 text-sm">
-          <span>{t('items.price')}</span>
-          <input inputMode="decimal" className={fieldClass} {...register('price')} />
-          {errors.price && (
-            <span className="text-xs text-accent">{errors.price.message ?? t('errors.validation_failed')}</span>
-          )}
-        </label>
-      </div>
+      <label className="flex flex-col gap-1 text-sm">
+        <span>{t('items.price')}</span>
+        <input inputMode="decimal" className={fieldClass} {...register('price')} />
+        {errors.price && (
+          <span className="text-xs text-accent">{errors.price.message ?? t('errors.validation_failed')}</span>
+        )}
+      </label>
 
       <label className="flex flex-col gap-1 text-sm">
         <span>{t('items.imageUrl')}</span>
