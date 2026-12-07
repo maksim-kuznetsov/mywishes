@@ -103,7 +103,19 @@ public sealed class MarketplaceResolver(
             return imageUrl;
         }
 
-        return await imageStore.RehostAsync(uri, userAgent, ct) ?? imageUrl;
+        try
+        {
+            return await imageStore.RehostAsync(uri, userAgent, ct) ?? imageUrl;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            // Пере-хостинг — best-effort: любая ошибка не должна ломать разбор (спека §2).
+            return imageUrl;
+        }
     }
 
     private static string? Clamp(string? value, int maxLength) =>

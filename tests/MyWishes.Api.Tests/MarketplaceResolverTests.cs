@@ -33,6 +33,7 @@ public class MarketplaceResolverTests
     private sealed class FakeImageStore : IProductImageStore
     {
         public string? Result { get; set; }
+        public Exception? Throw { get; set; }
         public bool Called { get; private set; }
         public Uri? LastUri { get; private set; }
         public string? LastUserAgent { get; private set; }
@@ -42,6 +43,11 @@ public class MarketplaceResolverTests
             Called = true;
             LastUri = imageUrl;
             LastUserAgent = userAgent;
+            if (Throw is not null)
+            {
+                throw Throw;
+            }
+
             return Task.FromResult(Result);
         }
     }
@@ -174,6 +180,19 @@ public class MarketplaceResolverTests
         var result = await resolver.ResolveAsync(Marketplace.Ozon, "1", new Uri("https://www.ozon.ru/product/x-1/"), default);
 
         Assert.Equal("https://www.ozon.ru/og-image/1/x.jpg", result.ImageUrl);
+    }
+
+    [Fact]
+    public async Task Returns_original_image_when_store_throws()
+    {
+        var store = new FakeImageStore { Throw = new InvalidOperationException("boom") };
+        var ozon = new FakeResolver(Marketplace.Ozon, () => new ProductInfo("T", "https://www.ozon.ru/og-image/1/x.jpg", null, null));
+        var resolver = Build(store, ozon);
+
+        var result = await resolver.ResolveAsync(Marketplace.Ozon, "1", new Uri("https://www.ozon.ru/product/x-1/"), default);
+
+        Assert.Equal("https://www.ozon.ru/og-image/1/x.jpg", result.ImageUrl);
+        Assert.True(result.Resolved);
     }
 
     [Fact]

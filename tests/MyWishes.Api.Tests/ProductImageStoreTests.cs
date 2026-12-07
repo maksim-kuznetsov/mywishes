@@ -15,10 +15,10 @@ public class ProductImageStoreTests : IDisposable
     {
         public HttpRequestMessage? LastRequest { get; private set; }
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             LastRequest = request;
-            return Task.FromResult(respond());
+            return await Task.FromResult(respond());
         }
     }
 
@@ -69,6 +69,13 @@ public class ProductImageStoreTests : IDisposable
     public async Task Returns_null_on_non_success()
     {
         var store = Build(() => Response(HttpStatusCode.Forbidden, []), out _);
+        Assert.Null(await store.RehostAsync(ImageUrl, "ua", default));
+    }
+
+    [Fact]
+    public async Task Returns_null_when_download_throws_io_error()
+    {
+        var store = Build(() => throw new IOException("mid-stream"), out _);
         Assert.Null(await store.RehostAsync(ImageUrl, "ua", default));
     }
 

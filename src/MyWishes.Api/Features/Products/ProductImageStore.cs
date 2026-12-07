@@ -53,6 +53,11 @@ public sealed class ProductImageStore(IHttpClientFactory httpFactory, IWebHostEn
         {
             return null;
         }
+        catch (IOException)
+        {
+            // Обрыв на середине тела (HttpIOException) или сбой записи файла — не ошибка разбора.
+            return null;
+        }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             // Таймаут — не ошибка резолвинга; реальная отмена вызывающей стороны пробрасывается.
