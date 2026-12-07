@@ -26,7 +26,7 @@ export function Layout() {
             <span>{t('app.name')}</span>
           </Link>
 
-          <nav className="flex items-center gap-2 text-sm">
+          <nav className="flex flex-wrap items-center justify-end gap-2 text-sm">
             <LanguageSwitcher />
             <ThemeSwitcher />
 
