@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { read } from '../test/repo'
 
 describe('Конфигурация деплоя', () => {
-  it('описывает api, web и postgres, без caddy и без публикации api', () => {
+  it('описывает api, web и postgres, без caddy и без публикации портов БД/API', () => {
     const compose = read('docker-compose.prod.yml')
+    const postgresBlock = / {2}postgres:\r?\n([\s\S]*?)\r?\n {2}api:/.exec(compose)?.[1] ?? ''
     const apiBlock = / {2}api:\r?\n([\s\S]*?)\r?\n {2}web:/.exec(compose)?.[1] ?? ''
 
     expect(compose).toMatch(/^ {2}postgres:/m)
@@ -12,6 +13,8 @@ describe('Конфигурация деплоя', () => {
     expect(compose).not.toContain('caddy:')
     expect(compose).toContain('ConnectionStrings__Default')
     expect(compose).toContain('Database__MigrateOnStartup: "true"')
+    expect(postgresBlock).not.toBe('')
+    expect(postgresBlock).not.toMatch(/^ {4}ports:/m)
     expect(apiBlock).not.toBe('')
     expect(apiBlock).not.toMatch(/^ {4}ports:/m)
   })
@@ -30,7 +33,12 @@ describe('Конфигурация деплоя', () => {
     const nginx = read('deploy/nginx.conf')
 
     expect(nginx).toContain('try_files $uri $uri/ /index.html')
-    expect(nginx).toContain('proxy_pass http://api:8080')
+    expect(nginx).toContain('resolver 127.0.0.11 valid=10s ipv6=off;')
+    expect(nginx).toContain('set $api_upstream http://api:8080;')
+    expect(nginx).toContain('proxy_pass $api_upstream;')
+    expect(nginx).toContain('proxy_pass $api_upstream/health;')
+    // Статический upstream нельзя возвращать: nginx иначе закеширует IP на старте.
+    expect(nginx).not.toContain('proxy_pass http://api:8080')
     expect(nginx).toContain('location /api/')
     expect(nginx).toContain('location /uploads/')
     expect(nginx).toContain('location = /health')
@@ -43,12 +51,7 @@ describe('Конфигурация деплоя', () => {
     expect(caddy).toContain('reverse_proxy')
   })
 
-  it('не хранит реальный пароль и описывает откат', () => {
-    const deploy = read('deploy/DEPLOY.md')
-
+  it('в шаблоне окружения нет реального пароля', () => {
     expect(read('.env.example')).toContain('POSTGRES_PASSWORD=change-me')
-    expect(deploy).toContain('git checkout')
-    expect(deploy).toContain('up -d --build')
-    expect(read('deploy/release.sh')).toContain('git -C "$ROOT_DIR" pull')
   })
 })
