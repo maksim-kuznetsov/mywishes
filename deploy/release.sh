@@ -42,10 +42,11 @@ rollback() {
         echo "Ручной откат БД (ПЕРЕЗАПИШЕТ данные): bash deploy/restore.sh $backup_db" >&2
     fi
     git -C "$ROOT_DIR" checkout "$prev_rev"
-    # nginx кеширует IP upstream api при старте: после пересборки api нужно
-    # перезапустить web, иначе health-проверка увидит устаревший адрес (502).
-    compose up -d --build
-    compose restart web
+    # Пересборка откаченной ревизии. Ошибку не считаем фатальной: главное —
+    # вернуть рабочее дерево на ветку, иначе останется detached HEAD.
+    if ! compose up -d --build; then
+        echo "Предупреждение: пересборка откаченной ревизии не удалась." >&2
+    fi
     # Возвращаем рабочее дерево на ветку: иначе останется detached HEAD и следующий
     # git pull --ff-only упадёт. Образы уже собраны из $prev_rev и остаются такими
     # до следующего выпуска.
@@ -57,13 +58,19 @@ rollback() {
 }
 
 if [[ "${SKIP_BACKUP:-0}" != "1" ]]; then
-    echo "Бэкап перед выпуском"
-    backup_output="$(bash "$ROOT_DIR/deploy/backup.sh")"
-    echo "$backup_output"
-    backup_db="$(grep -Eo '[^[:space:]]*db-[0-9]{8}-[0-9]{6}\.sql\.gz' <<<"$backup_output" | tail -n1 || true)"
-    if [[ -n "$backup_db" ]]; then
-        echo "Бэкап БД: $backup_db"
-        echo "Ручной откат БД: bash deploy/restore.sh $backup_db"
+    # backup.sh ходит в контейнеры и упадёт, если стек ещё не поднят. Без api
+    # бэкапить нечего — предупреждаем и продолжаем выпуск, а не срываем его.
+    if [[ -z "$(compose ps -q api)" ]]; then
+        echo "Предупреждение: контейнер api не запущен — бэкап невозможен, пропускаю." >&2
+    else
+        echo "Бэкап перед выпуском"
+        backup_output="$(bash "$ROOT_DIR/deploy/backup.sh")"
+        echo "$backup_output"
+        backup_db="$(grep -Eo '[^[:space:]]*db-[0-9]{8}-[0-9]{6}\.sql\.gz' <<<"$backup_output" | tail -n1 || true)"
+        if [[ -n "$backup_db" ]]; then
+            echo "Бэкап БД: $backup_db"
+            echo "Ручной откат БД: bash deploy/restore.sh $backup_db"
+        fi
     fi
 else
     echo "SKIP_BACKUP=1 — бэкап пропущен"
@@ -78,13 +85,6 @@ fi
 echo "Пересборка и запуск сервисов"
 if ! compose up -d --build; then
     echo "compose up не удался — откат." >&2
-    rollback
-    exit 1
-fi
-
-echo "Перезапуск web (nginx должен заново разрешить адрес api)"
-if ! compose restart web; then
-    echo "restart web не удался — откат." >&2
     rollback
     exit 1
 fi
