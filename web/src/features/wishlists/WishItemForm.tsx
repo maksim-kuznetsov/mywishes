@@ -1,9 +1,10 @@
-import { useState, type ChangeEvent } from 'react'
+import { useState, type ChangeEvent, type ClipboardEvent } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
 import { apiErrorMessage } from '@/lib/errorText'
 import { ApiError } from '@/lib/apiClient'
+import { extractUrl } from '@/lib/extractUrl'
 import { uploadImage } from '@/features/uploads/api'
 import { useResolveProduct } from '@/features/products/queries'
 import { applyResolved } from '@/features/products/fill'
@@ -54,10 +55,25 @@ export function WishItemForm({
   const url = useWatch({ control, name: 'url' })
   const imageUrl = useWatch({ control, name: 'imageUrl' })
 
-  const onResolve = async () => {
-    const currentUrl = getValues('url')?.trim()
-    if (!currentUrl) {
+  // Магазины кладут в буфер описание вместе со ссылкой — оставляем только URL.
+  const onUrlPaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    const extracted = extractUrl(event.clipboardData.getData('text'))
+    if (!extracted) {
       return
+    }
+    event.preventDefault()
+    setValue('url', extracted, { shouldDirty: true })
+    setResolveMessage(null)
+  }
+
+  const onResolve = async () => {
+    const raw = getValues('url')?.trim()
+    if (!raw) {
+      return
+    }
+    const currentUrl = extractUrl(raw) ?? raw
+    if (currentUrl !== raw) {
+      setValue('url', currentUrl, { shouldDirty: true })
     }
 
     setResolving(true)
@@ -126,6 +142,7 @@ export function WishItemForm({
           <input
             className={fieldClass}
             {...register('url', { onChange: () => setResolveMessage(null) })}
+            onPaste={onUrlPaste}
           />
         </label>
         {errors.url && (
