@@ -172,8 +172,10 @@ if (app.Configuration.GetValue("Database:MigrateOnStartup", false))
 
 - LXC `edge`, Debian 12/13, 1 vCPU / 512 МБ, статический LAN-IP.
 - Caddy нативно (официальный apt-репозиторий) + systemd; Docker не нужен.
-- Слушает HTTP `:80` (ACME HTTP-01 и редирект) и HTTPS на порту 8443
-  (`https_port 8443`, чтобы редиректы и ссылки были корректны при внешнем 8443).
+- Слушает HTTP `:80` (ACME HTTP-01 и редирект на `:8443`) и HTTPS на внутреннем
+  порту `443`; внешний HTTPS-порт — `8443`. Не задавать `https_port 8443`: тогда
+  Caddy уходит в TLS-ALPN на нестандартном порту, который Let's Encrypt не
+  проверяет, и сертификат не выпускается.
 - Caddyfile: по `site`-блоку на поддомен, каждый `reverse_proxy` на LAN-адрес
   соответствующего web:
   - `doska.<домен>` → `http://<doska-ip>:8080`
@@ -195,7 +197,7 @@ if (app.Configuration.GetValue("Database:MigrateOnStartup", false))
 
 ### 8.4. Роутер
 
-- Проброс **80 → edge:80** и **8443 → edge:8443** (переводим оба с хоста doska на edge).
+- Проброс **80 → edge:80** и **8443 → edge:443** (переводим оба с хоста doska на edge).
 - 22 наружу не открываем (SSH деплоя — только из LAN).
 - Порт 443 остаётся занятым другими сервисами — не трогаем.
 

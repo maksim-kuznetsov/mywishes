@@ -6,22 +6,25 @@ mywishes). Он принимает внешние HTTPS-соединения, с
 
 ## Порты и схема
 
-- Наружу публикуются порты **80** (HTTP, ACME challenge и редирект на HTTPS) и
+- Наружу публикуются порты **80** (HTTP: ACME HTTP-01 и редирект на HTTPS) и
   **8443** (HTTPS).
-- HTTPS слушается на нестандартном порту `8443`. Это задаётся в глобальном блоке
-  `Caddyfile` директивой `https_port 8443`, а не переназначением портов на edge.
-- На роутере внешние 80 и 8443 пробрасываются на edge-LXC (80 и 8443
-  соответственно).
-- doska переводится за edge (см. Task A3): внешний домен указывает на edge, а
-  edge проксирует на web-контейнер doska по LAN-адресу (`DOSKA_UPSTREAM`).
-- Поддомены (например, `doska.example.com`) должны указывать A-записью на
-  белый (публичный) IP домашней сети.
+- На edge Caddy слушает стандартные внутренние **80** и **443**; внешний
+  HTTPS-порт — `8443`. Поэтому роутер пробрасывает внешний 8443 на **edge:443**,
+  а внешний 80 — на **edge:80**.
+- Порт 80 отдаёт ACME HTTP-01 и редиректит всё остальное на
+  `https://{host}:8443{uri}` (порт в редиректе задан в `Caddyfile` явно). Важно
+  не задавать глобальный `https_port 8443`: тогда Caddy переключился бы на
+  TLS-ALPN на нестандартном порту, который Let's Encrypt не проверяет, и
+  сертификат не выпустился бы.
+- doska переведена за edge: внешний домен указывает на edge, edge проксирует на
+  web-контейнер doska по LAN-адресу (`DOSKA_UPSTREAM`).
+- Поддомены (`doska.<домен>`, `wish.<домен>`) указывают A-записью на белый IP.
 
 ```
-Интернет ──80/8443──> роутер ──> edge LXC (Caddy :80, :8443)
+Интернет ──80/8443──> роутер ──> edge LXC (Caddy :80, :443)
                                      │
-                                     ├─ DOSKA_DOMAIN ──> DOSKA_UPSTREAM (web-контейнер)
-                                     └─ (позже) MYWISHES_DOMAIN ──> MYWISHES_UPSTREAM
+                                     ├─ DOSKA_DOMAIN    ──> DOSKA_UPSTREAM (web-контейнер)
+                                     └─ MYWISHES_DOMAIN ──> MYWISHES_UPSTREAM
 ```
 
 ## Установка Caddy
@@ -52,6 +55,8 @@ sudo apt install -y caddy
 | `ACME_EMAIL`       | Адрес для уведомлений Let's Encrypt.                |
 | `DOSKA_DOMAIN`     | Публичный домен doska.                              |
 | `DOSKA_UPSTREAM`   | LAN-адрес web-контейнера doska (`host:port`).       |
+| `MYWISHES_DOMAIN`  | Публичный домен mywishes.                           |
+| `MYWISHES_UPSTREAM`| LAN-адрес web-контейнера mywishes (`host:port`).    |
 
 `edge.env` передаётся сервису Caddy через `EnvironmentFile` (systemd unit) или
 через контейнерную обвязку — так, чтобы переменные были видны процессу Caddy.

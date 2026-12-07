@@ -44,11 +44,14 @@ describe('Конфигурация деплоя', () => {
     expect(nginx).toContain('location = /health')
   })
 
-  it('edge Caddyfile: глобальный HTTPS на 8443 и reverse_proxy-сайт', () => {
+  it('edge Caddyfile: HTTP-редирект на :8443 и reverse_proxy-сайты', () => {
     const caddy = read('deploy/edge/Caddyfile')
 
-    expect(caddy).toContain('https_port 8443')
+    expect(caddy).toContain('redir https://{host}:8443{uri}')
     expect(caddy).toContain('reverse_proxy')
+    // https_port 8443 переключает Caddy на TLS-ALPN на нестандартном порту,
+    // который Let's Encrypt не проверяет → сертификат не выпустится. Не возвращать.
+    expect(caddy).not.toContain('https_port')
   })
 
   it('в шаблоне окружения нет реального пароля', () => {
