@@ -53,6 +53,9 @@ jobs:
         run: npm run lint
       - name: Build
         run: npm run build
+      - name: Build web image
+        working-directory: .
+        run: docker build -f web/Dockerfile -t mywishes-web:ci .
       - name: Unit tests
         run: npm run test
 
