@@ -245,10 +245,10 @@ export function WishlistEditorPage() {
                       onCancel={() => setEditingItemId(null)}
                     />
                   ) : (
-                    <div className="flex items-start justify-between gap-4">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                       <div className="min-w-0">
                         <p className="font-medium">{item.title}</p>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
                           <span>{t(`priorities.${item.priority}`)}</span>
                           {item.price != null && (
                             <span>
@@ -272,7 +272,7 @@ export function WishlistEditorPage() {
                             href={item.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="mt-1 block truncate text-xs text-primary hover:underline"
+                            className="mt-1 block truncate text-sm text-primary hover:underline"
                           >
                             {item.url}
                           </a>
