@@ -4,12 +4,17 @@ namespace MyWishes.Api.Features.Products.Resolvers;
 
 /// <summary>
 /// Резолвер Ozon: загружает страницу товара и извлекает OpenGraph/JSON-LD.
-/// Captcha-заглушки и не-2xx ответы дают <c>null</c>; сетевые ошибки не пробрасываются.
+/// Ozon отдаёт OpenGraph только «краулерным» клиентам (как превью в мессенджерах) —
+/// браузерный UA получает 307 и JS-антибот-челлендж (403), поэтому запрос идёт с
+/// crawler User-Agent. Не-2xx и капча дают <c>null</c>; сетевые ошибки не пробрасываются.
 /// </summary>
 public sealed class OzonResolver(HttpClient http) : IProductResolver
 {
     private const int MaxBytes = 2 * 1024 * 1024;
     private static readonly TimeSpan BodyTimeout = TimeSpan.FromSeconds(5);
+
+    // Ozon пускает к OG-версии страницы link-preview-бота с этим UA; браузерный UA → 307/403.
+    private const string CrawlerUserAgent = "WhatsApp/2.23.20.0";
 
     public Marketplace Marketplace => Marketplace.Ozon;
 
@@ -23,7 +28,10 @@ public sealed class OzonResolver(HttpClient http) : IProductResolver
 
         try
         {
-            using var response = await http.GetAsync(source, HttpCompletionOption.ResponseHeadersRead, token);
+            using var request = new HttpRequestMessage(HttpMethod.Get, source);
+            // UA задаётся на запрос, чтобы перекрыть глобальный браузерный UA клиента.
+            request.Headers.TryAddWithoutValidation("User-Agent", CrawlerUserAgent);
+            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
             if (!response.IsSuccessStatusCode)
             {
                 return null;

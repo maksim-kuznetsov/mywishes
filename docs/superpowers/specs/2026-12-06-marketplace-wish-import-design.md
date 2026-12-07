@@ -232,6 +232,8 @@ Response 200:
   заглушки). WB — наоборот, **crawler** (`WhatsApp/…`): только он получает
   OpenGraph на странице товара (браузерный UA → `498`). UA задаётся на конкретный
   запрос (`HttpRequestMessage`), а не глобально у клиента.
+  **Уточнено 2026-12-07 (см. §10 п.14):** для Ozon это тоже неверно — браузерный
+  UA → `307` + JS-антибот-челлендж (`403`), OpenGraph отдаётся только crawler-UA.
 - **Rate limiting** — политика `products` на эндпоинте (в проде).
 - **Кэш** — `IMemoryCache`, ключ = нормализованный URL, TTL ~10 мин (снижает
   нагрузку и шанс поймать капчу). Кэшируем и `resolved:false`.
@@ -329,3 +331,26 @@ Response 200:
     UA задаётся на конкретный запрос (`new HttpRequestMessage` +
     `TryAddWithoutValidation("User-Agent", …)`), чтобы перекрыть глобальный
     браузерный UA клиента.
+14. **Ozon — тоже crawler-UA** (уточнено 2026-12-07). На живых данных
+    `www.ozon.ru` отвечает на браузерный UA `307 Temporary Redirect` на
+    `?__rr=1`, затем JS-антибот-челлендж (`403 Antibot Challenge`); наш клиент
+    редиректы не проходит (`AllowAutoRedirect = false`, SSRF-защита), и без JS
+    челлендж не решается — поэтому `resolved:false`. Link-preview-боту
+    (`User-Agent: WhatsApp/2.23.20.0`) Ozon отдаёт `200` и настоящую страницу с
+    `og:title`/`og:image` (`https://www.ozon.ru/og-image/{id}/image.jpg`, id
+    совпадает с товаром), без редиректов. Поэтому `OzonResolver` задаёт этот UA
+    на запрос — как `WildberriesResolver` для WB. Подходит только эта строка UA
+    (другие версии/боты получают страницу без OG). Хрупко: завязано на allowlist
+    Ozon и может отвалиться без предупреждения.
+15. **Яндекс.Маркет — crawler-UA + один редирект** (уточнено 2026-12-07). На
+    живых данных Маркет браузерному UA отдаёт `302` на `showcaptcha`
+    (SmartCaptcha), а link-preview-боту (`User-Agent: TelegramBot (like TwitterBot)`)
+    — `200` с реальными `og:title`/`og:image`. Старый формат ссылки
+    `/product--{slug}/{id}` редиректит на `/card/…`, поэтому `YandexMarketResolver`
+    шлёт crawler-UA и проходит один редирект вручную, повторно проверяя хост по
+    allowlist (авто-редиректы в клиенте выключены ради SSRF). Маркет отдаёт `429`
+    при частых запросах (кэш 10 мин смягчает). Хрупко: завязано на allowlist Маркета.
+16. **AliExpress не добавлен** (2026-12-07). `aliexpress.ru`/`aliexpress.com`
+    отвечают JS-антибот-страницей Alibaba (`tmd`/`x5sec`/`punish`) на все UA,
+    включая браузерный; link-preview-обхода нет. Пока не найден рабочий
+    server-side путь (например, официальный API с ключом) — не добавляем.

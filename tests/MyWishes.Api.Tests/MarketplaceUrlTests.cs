@@ -11,6 +11,7 @@ public class MarketplaceUrlTests
     [InlineData("https://www.ozon.ru/product/naushniki-1234567890/", Marketplace.Ozon, "1234567890")]
     [InlineData("https://www.ozon.ru:443/product/x-1/", Marketplace.Ozon, "1")]
     [InlineData("https://market.yandex.ru/product--naushniki/1728212345", Marketplace.YandexMarket, "1728212345")]
+    [InlineData("https://market.yandex.ru/card/pylesos-pioneer-vc460s/102326853843", Marketplace.YandexMarket, "102326853843")]
     public void TryParse_extracts_marketplace_and_id(string url, Marketplace expected, string id)
     {
         Assert.True(MarketplaceHosts.TryParse(url, out var marketplace, out var productId));

@@ -62,6 +62,27 @@ public class ProductResolverTests
     }
 
     [Fact]
+    public async Task Ozon_fetches_page_with_crawler_ua_and_parses_opengraph()
+    {
+        var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("<meta property=\"og:title\" content=\"Телефон\"><meta property=\"og:image\" content=\"https://ir.ozone.ru/x.jpg\">")
+        });
+        var client = Client(handler);
+        // Как в проде: у клиента глобальный браузерный UA — Ozon отдаёт OG только краулерному UA.
+        client.DefaultRequestHeaders.UserAgent.ParseAdd(
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
+        var resolver = new OzonResolver(client);
+
+        var info = await resolver.ResolveAsync("1234567890", new Uri("https://www.ozon.ru/product/x-1234567890/"), default);
+
+        Assert.NotNull(info);
+        // Ozon отдаёт OpenGraph только link-preview-боту; браузерный UA → 307/403.
+        Assert.Contains("WhatsApp", handler.LastUserAgent!, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Mozilla", handler.LastUserAgent!, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task Adapter_returns_null_on_captcha_status()
     {
         var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.Forbidden)
@@ -132,12 +153,59 @@ public class ProductResolverTests
         {
             Content = new StringContent("<meta property=\"og:title\" content=\"Пылесос\">")
         });
-        var resolver = new YandexMarketResolver(Client(handler));
+        var client = Client(handler);
+        // Как в проде: у клиента глобальный браузерный UA — Маркет отдаёт OG только краулерному UA.
+        client.DefaultRequestHeaders.UserAgent.ParseAdd(
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
+        var resolver = new YandexMarketResolver(client);
 
         var info = await resolver.ResolveAsync("1728212345", new Uri("https://market.yandex.ru/product--pylesos/1728212345"), default);
 
         Assert.NotNull(info);
         Assert.Equal("Пылесос", info!.Title);
+        // Маркет пускает к OpenGraph только link-preview-бота; браузерный UA → SmartCaptcha.
+        Assert.Contains("TelegramBot", handler.LastUserAgent!, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Mozilla", handler.LastUserAgent!, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Yandex_follows_product_redirect_to_card_page()
+    {
+        const string productUrl = "https://market.yandex.ru/product--pylesos/1728212345";
+        const string cardUrl = "https://market.yandex.ru/card/pylesos/0?productId=1728212345";
+        var handler = new StubHandler(request => request.RequestUri!.AbsoluteUri == productUrl
+            ? new HttpResponseMessage(HttpStatusCode.Found)
+            {
+                Headers = { Location = new Uri(cardUrl) }
+            }
+            : new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("<meta property=\"og:title\" content=\"Пылесос\">")
+            });
+        var resolver = new YandexMarketResolver(Client(handler));
+
+        var info = await resolver.ResolveAsync("1728212345", new Uri(productUrl), default);
+
+        Assert.NotNull(info);
+        Assert.Equal("Пылесос", info!.Title);
+        Assert.Equal(cardUrl, handler.LastUri!.AbsoluteUri);
+    }
+
+    [Fact]
+    public async Task Yandex_does_not_follow_redirect_off_the_allowlist()
+    {
+        const string productUrl = "https://market.yandex.ru/product--pylesos/1728212345";
+        var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.Found)
+        {
+            Headers = { Location = new Uri("https://evil.example.com/steal") }
+        });
+        var resolver = new YandexMarketResolver(Client(handler));
+
+        var info = await resolver.ResolveAsync("1728212345", new Uri(productUrl), default);
+
+        Assert.Null(info);
+        // Ушли только на исходный хост; за allowlist не ходили.
+        Assert.Equal(productUrl, handler.LastUri!.AbsoluteUri);
     }
 
     [Fact]
