@@ -18,6 +18,8 @@ public sealed class OzonResolver(HttpClient http) : IProductResolver
 
     public Marketplace Marketplace => Marketplace.Ozon;
 
+    public string UserAgent => CrawlerUserAgent;
+
     public async Task<ProductInfo?> ResolveAsync(string productId, Uri source, CancellationToken ct)
     {
         // HttpClient.Timeout с ResponseHeadersRead покрывает только заголовки; связываем

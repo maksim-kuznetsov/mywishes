@@ -18,6 +18,8 @@ public sealed class WildberriesResolver(HttpClient http) : IProductResolver
 
     public Marketplace Marketplace => Marketplace.Wildberries;
 
+    public string UserAgent => CrawlerUserAgent;
+
     public async Task<ProductInfo?> ResolveAsync(string productId, Uri source, CancellationToken ct)
     {
         // Страница по ссылке — рабочий путь (WB отдаёт OpenGraph краулерному UA).

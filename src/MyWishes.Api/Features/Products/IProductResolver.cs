@@ -10,6 +10,9 @@ public interface IProductResolver
     /// <summary>Маркетплейс, который обслуживает эта реализация.</summary>
     Marketplace Marketplace { get; }
 
+    /// <summary>Краулерный User-Agent, которым рынкет отдаёт контент (и картинку товара).</summary>
+    string UserAgent { get; }
+
     /// <summary>
     /// Загружает и разбирает данные о товаре. Возвращает <c>null</c>, если данные
     /// получить не удалось (captcha, не-2xx, отсутствие метаданных, сеть).

@@ -9,6 +9,7 @@ public class MarketplaceResolverTests
     private sealed class FakeResolver(Marketplace marketplace, Func<ProductInfo?> produce) : IProductResolver
     {
         public Marketplace Marketplace => marketplace;
+        public string UserAgent => "test";
         public int Calls;
         public Task<ProductInfo?> ResolveAsync(string id, Uri source, CancellationToken ct)
         {
@@ -20,6 +21,7 @@ public class MarketplaceResolverTests
     private sealed class CancellingResolver(Marketplace marketplace) : IProductResolver
     {
         public Marketplace Marketplace => marketplace;
+        public string UserAgent => "test";
 
         public Task<ProductInfo?> ResolveAsync(string id, Uri source, CancellationToken ct)
         {

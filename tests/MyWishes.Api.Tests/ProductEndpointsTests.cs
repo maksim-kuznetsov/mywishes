@@ -21,6 +21,8 @@ public sealed class StubProductApiFactory : MyWishesApiFactory
     {
         public Marketplace Marketplace => Marketplace.Wildberries;
 
+        public string UserAgent => "test";
+
         public Task<ProductInfo?> ResolveAsync(string id, Uri source, CancellationToken ct)
             => Task.FromResult(Stub(id, source));
     }
