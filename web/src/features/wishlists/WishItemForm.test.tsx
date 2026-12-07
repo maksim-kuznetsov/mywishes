@@ -37,6 +37,24 @@ describe('WishItemForm url field', () => {
     )
   })
 
+  it('replaces the whole field when pasting into a non-empty url', async () => {
+    await i18n.changeLanguage('ru')
+    resolve.mutateAsync.mockReset()
+    const { container } = render(
+      <WishItemForm
+        defaultValues={{ ...values(), url: 'старый текст' }}
+        submitLabel="Save"
+        onSubmit={() => {}}
+      />,
+    )
+
+    fireEvent.paste(urlInput(container), {
+      clipboardData: { getData: () => 'описание https://www.ozon.ru/product/x-1' },
+    })
+
+    expect(urlInput(container)).toHaveValue('https://www.ozon.ru/product/x-1')
+  })
+
   it('extracts the link on resolve even if it was not pasted', async () => {
     await i18n.changeLanguage('ru')
     resolve.mutateAsync.mockReset()
