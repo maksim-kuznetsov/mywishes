@@ -40,4 +40,36 @@ public static class LimitedRead
 
         return Encoding.UTF8.GetString(captured.GetBuffer(), 0, (int)captured.Length);
     }
+
+    /// <summary>
+    /// Читает не более <paramref name="maxBytes"/> байт тела. Тело длиннее лимита —
+    /// <c>null</c> (в отличие от <see cref="AsStringAsync"/>, усечение недопустимо).
+    /// </summary>
+    public static async Task<byte[]?> AsBytesAsync(HttpContent content, int maxBytes, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
+
+        using var stream = await content.ReadAsStreamAsync(ct);
+        using var captured = new MemoryStream();
+        var buffer = new byte[Math.Min(DefaultBufferSize, maxBytes)];
+
+        while (true)
+        {
+            var read = await stream.ReadAsync(buffer, ct);
+            if (read == 0)
+            {
+                break;
+            }
+
+            if (captured.Length + read > maxBytes)
+            {
+                return null;
+            }
+
+            captured.Write(buffer, 0, read);
+        }
+
+        return captured.ToArray();
+    }
 }
