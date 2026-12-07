@@ -1,4 +1,4 @@
 {
   "$schema": "https://opencode.ai",
-  "plugins": ["github:obra/superpowers"]
+  "plugins": ["github:obra/superpowers", "@dietrichgebert/ponytail"]
 }
