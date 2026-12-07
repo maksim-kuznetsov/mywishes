@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { apiErrorMessage } from '@/lib/errorText'
 import { useWishlists } from '@/features/wishlists/queries'
 
 const features = [
@@ -14,7 +15,7 @@ const RECENT_LIMIT = 5
 
 function RecentWishlists() {
   const { t } = useTranslation()
-  const { data, error } = useWishlists()
+  const { data, isLoading, error } = useWishlists()
 
   return (
     <section aria-label={t('landing.recentTitle')} className="flex flex-col gap-3">
@@ -25,11 +26,7 @@ function RecentWishlists() {
         </Link>
       </div>
 
-      {error || !data || data.length === 0 ? (
-        <p className="rounded-app border border-dashed border-border p-6 text-center text-sm text-muted">
-          {t('landing.noLists')}
-        </p>
-      ) : (
+      {data && data.length > 0 ? (
         <ul className="flex flex-col gap-3">
           {data.slice(0, RECENT_LIMIT).map((list) => (
             <li key={list.id} className="rounded-app border border-border bg-card p-4">
@@ -48,6 +45,18 @@ function RecentWishlists() {
             </li>
           ))}
         </ul>
+      ) : isLoading ? (
+        <p className="rounded-app border border-dashed border-border p-6 text-center text-sm text-muted">
+          {t('common.loading')}
+        </p>
+      ) : error ? (
+        <p className="rounded-app border border-dashed border-accent/40 p-6 text-center text-sm text-accent">
+          {apiErrorMessage(error, t)}
+        </p>
+      ) : (
+        <p className="rounded-app border border-dashed border-border p-6 text-center text-sm text-muted">
+          {t('landing.noLists')}
+        </p>
       )}
     </section>
   )
