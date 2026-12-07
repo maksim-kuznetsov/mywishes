@@ -30,8 +30,27 @@ public class MarketplaceResolverTests
         }
     }
 
+    private sealed class FakeImageStore : IProductImageStore
+    {
+        public string? Result { get; set; }
+        public bool Called { get; private set; }
+        public Uri? LastUri { get; private set; }
+        public string? LastUserAgent { get; private set; }
+
+        public Task<string?> RehostAsync(Uri imageUrl, string userAgent, CancellationToken ct)
+        {
+            Called = true;
+            LastUri = imageUrl;
+            LastUserAgent = userAgent;
+            return Task.FromResult(Result);
+        }
+    }
+
+    private static MarketplaceResolver Build(IProductImageStore store, params IProductResolver[] resolvers) =>
+        new(resolvers, new MemoryCache(new MemoryCacheOptions()), store, NullLogger<MarketplaceResolver>.Instance);
+
     private static MarketplaceResolver Build(params IProductResolver[] resolvers) =>
-        new(resolvers, new MemoryCache(new MemoryCacheOptions()), NullLogger<MarketplaceResolver>.Instance);
+        Build(new FakeImageStore(), resolvers);
 
     [Fact]
     public async Task Picks_resolver_by_marketplace_and_sets_provider()
@@ -116,5 +135,57 @@ public class MarketplaceResolverTests
 
         await Assert.ThrowsAsync<OperationCanceledException>(
             () => resolver.ResolveAsync(Marketplace.Ozon, "1", new Uri("https://www.ozon.ru/product/x-1/"), cts.Token));
+    }
+
+    [Fact]
+    public async Task Rehosts_image_on_allowlisted_host()
+    {
+        var store = new FakeImageStore { Result = "/uploads/2026/12/a.jpg" };
+        var ozon = new FakeResolver(Marketplace.Ozon, () => new ProductInfo("T", "https://www.ozon.ru/og-image/1/x.jpg", null, null));
+        var resolver = Build(store, ozon);
+
+        var result = await resolver.ResolveAsync(Marketplace.Ozon, "1", new Uri("https://www.ozon.ru/product/x-1/"), default);
+
+        Assert.Equal("/uploads/2026/12/a.jpg", result.ImageUrl);
+        Assert.Equal(new Uri("https://www.ozon.ru/og-image/1/x.jpg"), store.LastUri);
+        Assert.Equal("test", store.LastUserAgent);
+    }
+
+    [Fact]
+    public async Task Keeps_external_image_on_non_allowlisted_host()
+    {
+        var store = new FakeImageStore { Result = "/uploads/nope.jpg" };
+        var wb = new FakeResolver(Marketplace.Wildberries, () => new ProductInfo("T", "https://basket-43.wbbasket.ru/vol/x.webp", null, null));
+        var resolver = Build(store, wb);
+
+        var result = await resolver.ResolveAsync(Marketplace.Wildberries, "1", new Uri("https://www.wildberries.ru/catalog/1/detail.aspx"), default);
+
+        Assert.Equal("https://basket-43.wbbasket.ru/vol/x.webp", result.ImageUrl);
+        Assert.False(store.Called);
+    }
+
+    [Fact]
+    public async Task Keeps_original_image_when_rehost_returns_null()
+    {
+        var store = new FakeImageStore { Result = null };
+        var ozon = new FakeResolver(Marketplace.Ozon, () => new ProductInfo("T", "https://www.ozon.ru/og-image/1/x.jpg", null, null));
+        var resolver = Build(store, ozon);
+
+        var result = await resolver.ResolveAsync(Marketplace.Ozon, "1", new Uri("https://www.ozon.ru/product/x-1/"), default);
+
+        Assert.Equal("https://www.ozon.ru/og-image/1/x.jpg", result.ImageUrl);
+    }
+
+    [Fact]
+    public async Task Keeps_relative_image_untouched()
+    {
+        var store = new FakeImageStore { Result = "/uploads/nope.jpg" };
+        var ozon = new FakeResolver(Marketplace.Ozon, () => new ProductInfo("T", "/relative.jpg", null, null));
+        var resolver = Build(store, ozon);
+
+        var result = await resolver.ResolveAsync(Marketplace.Ozon, "1", new Uri("https://www.ozon.ru/product/x-1/"), default);
+
+        Assert.Equal("/relative.jpg", result.ImageUrl);
+        Assert.False(store.Called);
     }
 }

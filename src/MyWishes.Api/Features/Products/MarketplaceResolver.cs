@@ -10,6 +10,7 @@ namespace MyWishes.Api.Features.Products;
 public sealed class MarketplaceResolver(
     IEnumerable<IProductResolver> resolvers,
     IMemoryCache cache,
+    IProductImageStore imageStore,
     ILogger<MarketplaceResolver> logger)
 {
     private const int MaxTitleLength = 300;
@@ -79,12 +80,30 @@ public sealed class MarketplaceResolver(
         }
 
         var title = Clamp(info.Title, MaxTitleLength);
-        var imageUrl = DropIfLonger(info.ImageUrl, MaxImageUrlLength);
+        var imageUrl = DropIfLonger(await RehostImageAsync(info.ImageUrl, resolver.UserAgent, ct), MaxImageUrlLength);
         var price = info.Price;
         var currency = price is null ? null : info.Currency ?? DefaultCurrency;
         var resolved = title is not null || imageUrl is not null || price is not null;
 
         return new ResolvedProductResponse(provider, resolved, title, imageUrl, price, currency);
+    }
+
+    // Хост картинки в allowlist = защищённый домен рынкета (Ozon og-image отдаётся только
+    // краулерному UA); публичные CDN (WB/Яндекс) в списке и остаются внешним URL.
+    private async Task<string?> RehostImageAsync(string? imageUrl, string userAgent, CancellationToken ct)
+    {
+        if (imageUrl is null || !Uri.TryCreate(imageUrl, UriKind.Absolute, out var uri))
+        {
+            return imageUrl;
+        }
+
+        if ((uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+            || !MarketplaceHosts.IsAllowedHost(uri.Host))
+        {
+            return imageUrl;
+        }
+
+        return await imageStore.RehostAsync(uri, userAgent, ct) ?? imageUrl;
     }
 
     private static string? Clamp(string? value, int maxLength) =>
