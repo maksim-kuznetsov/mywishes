@@ -96,6 +96,16 @@ public static partial class MarketplaceHosts
 
         if (IsDomainOrSubdomain(host, OzonDomain))
         {
+            // Короткая ссылка Ozon /t/{code}: у кода может не быть цифр, поэтому
+            // распознаём её до общего поиска цифр и берём код как id.
+            var shortLink = OzonShortLinkRegex().Match(path);
+            if (shortLink.Success)
+            {
+                marketplace = Marketplace.Ozon;
+                productId = shortLink.Groups[1].Value;
+                return true;
+            }
+
             // Ozon: последняя группа цифр в пути (/product/{slug}-{id}/).
             var matches = DigitsRegex().Matches(path);
             if (matches.Count == 0)
@@ -137,6 +147,10 @@ public static partial class MarketplaceHosts
 
     [GeneratedRegex(@"\d+", RegexOptions.CultureInvariant)]
     private static partial Regex DigitsRegex();
+
+    // Короткая ссылка Ozon: /t/{code}, код — непустой сегмент пути.
+    [GeneratedRegex(@"^/t/([^/]+)", RegexOptions.CultureInvariant)]
+    private static partial Regex OzonShortLinkRegex();
 
     // Совпадение только для сегмента пути, состоящего целиком из цифр.
     [GeneratedRegex(@"/(\d+)(?=/|$)", RegexOptions.CultureInvariant)]
