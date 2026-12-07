@@ -7,7 +7,7 @@
 Схема:
 
 ```
-Интернет ──80/8443──> роутер ──> edge LXC (Caddy :80, :8443)
+Интернет ──80/8443──> роутер ──> edge LXC (Caddy :80, :443)
                                      └─ mywishes.<домен> ──> <mywishes-ip>:8080 (web nginx)
                                                                      ├─ /api/    → api:8080
                                                                      ├─ /uploads/ → api:8080
@@ -42,16 +42,17 @@ sudo ufw allow from <edge-ip> to any port 8080 proto tcp
 ## Требования
 
 - **Edge-узел** (общий входной reverse-proxy): LXC/Debian с Caddy, слушающий `:80`
-  (ACME HTTP-01 и редирект) и `:8443` (HTTPS). Установка и настройка — в
-  [`deploy/edge/README.md`](edge/README.md).
-- **VM mywishes**: Ubuntu Server 24.04 LTS, минимум 2 vCPU / 2 ГБ RAM / 20 ГБ диск,
-  статический LAN-IP, swap 2 ГБ.
+  (ACME HTTP-01 и редирект на `:8443`) и `:443` (HTTPS); внешний HTTPS-порт — `8443`.
+  Установка и настройка — в [`deploy/edge/README.md`](edge/README.md).
+- **Хост mywishes**: 2 vCPU / 2 ГБ RAM / 16 ГБ диск, статический LAN-IP. В эталонном
+  стенде — **Debian 13 LXC** с Docker (`features: nesting=1,keyctl=1`); VM с Ubuntu
+  Server 24.04 тоже подходит.
 - **Docker Engine + compose plugin** на VM (без `docker` наружу; порт 22 не
   пробрасывается во внешнюю сеть — SSH только из LAN).
 - **DNS**: A-запись `mywishes.<домен>` указывает на белый (публичный) IP домашней
   сети. DNS-API у провайдера нет, поэтому сертификаты Let's Encrypt выпускаются
   только по HTTP-01 — порт 80 обязателен.
-- **Роутер**: внешние порты **80 → edge:80** и **8443 → edge:8443** проброшены.
+- **Роутер**: внешние порты **80 → edge:80** и **8443 → edge:443** проброшены.
 
 ## Установка с нуля
 
