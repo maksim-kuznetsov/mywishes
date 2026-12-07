@@ -352,7 +352,7 @@ Expected: FAIL (типы не найдены).
 - [ ] **Step 3: Implement**
 
 - `LimitedRead.AsStringAsync`: читать `Stream`, копировать не более `maxBytes` (`byte[]` буфер), декодировать UTF-8; обрыв по лимиту — не ошибка.
-- `WildberriesResolver`: собрать `https://card.wb.ru/cards/v2/detail?appType=1&curr=rub&spp=30&dest=-1257786&nm={productId}` (только цифры id; иначе `null`); GET; не-2xx → `null`; `UniqueId` из `productId`; `WildberriesParser.Parse(await LimitedRead...)`; если `null` — фоллбэк: GET `source` как HTML → `OpenGraphReader.Parse`.
+- `WildberriesResolver`: **актуализировано 2026-12-07 — сначала** GET `source` (`HttpRequestMessage` с crawler `User-Agent`) → 2xx → `OpenGraphReader.Parse`; при `null` — **резерв** `https://card.wb.ru/cards/v2/detail?...&nm={productId}` (только цифры id; иначе `null`), `WildberriesParser.Parse`. UA задаётся на запрос, чтобы перекрыть глобальный браузерный UA. (Исходный порядок «card-API сначала» отменён — см. актуализацию в конце плана.)
 - `OzonResolver` / `YandexMarketResolver`: GET `source` (браузерный UA ставится глобально в Program) с ограничением размера → 2xx → `OpenGraphReader.Parse`, иначе `null`. Оба ловят `HttpRequestException`/`TaskCanceledException` и возвращают `null`.
 - `SsrfGuardHandler.SendAsync`: `request.RequestUri.Host` → `Dns.GetHostAddressesAsync`; если **любой** адрес `NetworkGuard.IsPrivateOrReserved` → `throw new HttpRequestException("blocked")`; схема обязана быть `https` (кроме тестов с `http`? — проверку схемы делаем на уровне эндпоинта/TryParse, в guard только IP). Пропускать запрос дальше через `base.SendAsync`.
 
@@ -821,4 +821,6 @@ git commit -m "feat(web): fetch-details button in wish item form"
 ## Открытые замечания для исполнителя
 
 - Формулу `BuildImageUrl` и эндпоинт `card.wb.ru` **проверить на реальных данных** (могут измениться); при расхождении адаптер должен деградировать в OpenGraph/`resolved:false`, а не падать.
+
+> **Актуализация 2026-12-07 (коммит `99a268b`).** Проверка выполнена: `card.wb.ru` заблокирован WAF (`403`), а OpenGraph страницы товара WB отдаёт **только crawler-UA** (браузерный UA → `498`). Поэтому порядок в `WildberriesResolver` инвертирован относительно Task 3: сначала страница с crawler-UA (`og:title`/`og:image`), затем card-API по цифровому `nm` как резерв. Обновлены спека (§5.1, §5.3, §10 п.13) и тесты `ProductResolverTests`. Шаги Task 3 ниже оставлены как исторический план.
 - Точный селектор id для Ozon/Яндекс.Маркета — уточнить на живых URL; в тестах используются синтетические id.
