@@ -28,6 +28,17 @@
 > `web:8080` и подделать `X-Forwarded-Proto`/`X-Forwarded-For`, он обойдёт per-IP rate
 > limit; не выставляйте `web:8080` за пределы LAN.
 
+## Фаервол
+
+На VM `web:8080` должен быть достижим **только с edge-хоста**. Ограничьте входящие
+на этот порт правилом ufw:
+
+```bash
+sudo ufw allow from <edge-ip> to any port 8080 proto tcp
+```
+
+Порт `8080` **не** пробрасывается на роутере: наружу идут только `80`/`8443` к edge.
+
 ## Требования
 
 - **Edge-узел** (общий входной reverse-proxy): LXC/Debian с Caddy, слушающий `:80`
@@ -136,7 +147,7 @@ deploy/deploy.ps1
 
 1. делает бэкап (`backup.sh`);
 2. `git pull --ff-only`;
-3. `docker compose -f docker-compose.prod.yml up -d --build` (+ `restart web`);
+3. `docker compose -f docker-compose.prod.yml up -d --build`;
 4. ждёт `/health` до 180 с;
 5. при ошибке откатывается на предыдущую ревизию.
 
@@ -168,7 +179,6 @@ cd /srv/mywishes
 git log --oneline -5                 # найти предыдущую ревизию
 git checkout <предыдущий-коммит>
 docker compose -f docker-compose.prod.yml up -d --build
-docker compose -f docker-compose.prod.yml restart web
 git checkout main                    # вернуться на ветку
 ```
 
@@ -198,8 +208,8 @@ sudo journalctl -u caddy -f                                # выпуск сер
   edge или лимит Let's Encrypt. DNS-API нет — HTTP-01 единственный путь.
 - **Миграция падает и блокирует старт.** Смотреть `logs api`; временно
   `Database:MigrateOnStartup=false` и накатить миграции вручную.
-- **502 через edge.** `web` не поднят или nginx кеширует старый адрес `api` —
-  помогает `restart web` (это делает `release.sh`).
+- **502 через edge.** `web` не поднят или `api` недоступен; nginx разрешает адрес
+  `api` на каждый запрос (`resolver`), поэтому перезапуск `web` не нужен.
 
 ## Бэкапы
 
