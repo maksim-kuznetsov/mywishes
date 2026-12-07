@@ -11,7 +11,9 @@ if (-not $Ssh) {
     exit 1
 }
 
-git fetch origin $Branch
+if (-not $WhatIf) {
+    git fetch origin $Branch
+}
 
 $ahead = git log "origin/$Branch..HEAD" --oneline
 if ($ahead) {
