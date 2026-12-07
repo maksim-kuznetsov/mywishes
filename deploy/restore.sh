@@ -38,12 +38,10 @@ if [[ "$confirm" != "yes" ]]; then
 fi
 
 # Сервисы поднимаем в любом случае: и после успешного восстановления, и если
-# скрипт прервался на середине (set -e / Ctrl-C), иначе api остался бы лежать,
-# а uploads — пустыми.
+# скрипт прервался на середине (set -e / Ctrl-C), иначе api остался бы лежать.
 restore_services() {
     echo "Запуск сервисов" >&2
     compose up -d
-    compose restart web
 }
 trap restore_services EXIT
 
@@ -52,19 +50,17 @@ compose stop web api
 
 echo "Восстановление БД из $db_file"
 # Переменные POSTGRES_* читаем внутри контейнера: в хостовой оболочке они не заданы.
-gunzip -c "$db_file" | compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+# -1 выполняет весь дамп в одной транзакции: обрыв не оставит БД полувосстановленной.
+gunzip -c "$db_file" | compose exec -T postgres sh -c 'psql -1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 
 if [[ -n "$uploads_file" ]]; then
     echo "Запуск api для восстановления загрузок"
     compose up -d api
 
-    # Сначала распаковываем во временный каталог и только после успешной распаковки
-    # заменяем содержимое uploads. Так обрыв на распаковке не оставит uploads пустыми.
+    # Распаковка поверх каталога: файлы перезаписываются на месте, каталог никогда
+    # не остаётся пустым; удалённые после бэкапа файлы могут остаться (не страшно).
     echo "Восстановление загрузок из $uploads_file"
-    compose exec -T api sh -c 'rm -rf /tmp/uploads-restore && mkdir -p /tmp/uploads-restore'
-    gunzip -c "$uploads_file" | compose exec -T api tar -xf - -C /tmp/uploads-restore
-    # find -delete снимает и dot-файлы; cp -a переносит их из временного каталога.
-    compose exec -T api sh -c 'find /app/storage/uploads -mindepth 1 -delete && cp -a /tmp/uploads-restore/. /app/storage/uploads/ && rm -rf /tmp/uploads-restore'
+    gunzip -c "$uploads_file" | compose exec -T api tar -xf - -C /app/storage/uploads
 fi
 
 echo "Готово. Проверьте: curl -fsS http://127.0.0.1:8080/health"
