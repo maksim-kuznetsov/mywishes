@@ -172,10 +172,11 @@ if (app.Configuration.GetValue("Database:MigrateOnStartup", false))
 
 - LXC `edge`, Debian 12/13, 1 vCPU / 512 МБ, статический LAN-IP.
 - Caddy нативно (официальный apt-репозиторий) + systemd; Docker не нужен.
-- Слушает HTTP `:80` (ACME HTTP-01 и редирект на `:8443`) и HTTPS на внутреннем
-  порту `443`; внешний HTTPS-порт — `8443`. Не задавать `https_port 8443`: тогда
-  Caddy уходит в TLS-ALPN на нестандартном порту, который Let's Encrypt не
-  проверяет, и сертификат не выпускается.
+- Слушает HTTP `:80` (ACME HTTP-01 и редирект на 443) и HTTPS на внутреннем
+  порту `443`. Снаружи HTTPS и HTTP отдаёт **VPS-шлюз** (nginx, L4/SNI на 443 и
+  8443 → home:8443, и :80 → home:80), см. репозиторий `fe-proxy`. Не задавать
+  `https_port 8443`: тогда Caddy уходит в TLS-ALPN на нестандартном порту,
+  который Let's Encrypt не проверяет, и сертификат не выпускается.
 - Caddyfile: по `site`-блоку на поддомен, каждый `reverse_proxy` на LAN-адрес
   соответствующего web:
   - `doska.<домен>` → `http://<doska-ip>:8080`
