@@ -212,17 +212,19 @@ export function WishlistEditorPage() {
       </Card>
 
       <section className="rounded-app border border-border bg-card">
-        <button
-          type="button"
-          aria-expanded={showSettings}
-          onClick={() => setShowSettings((visible) => !visible)}
-          className="flex w-full items-center justify-between p-6 text-left"
-        >
-          <h2 className="text-lg font-semibold">{t('wishlist.settings')}</h2>
-          <span aria-hidden="true" className="text-muted">
-            {showSettings ? '▾' : '▸'}
-          </span>
-        </button>
+        <h2 className="text-lg font-semibold">
+          <button
+            type="button"
+            aria-expanded={showSettings}
+            onClick={() => setShowSettings((visible) => !visible)}
+            className="flex w-full items-center justify-between p-6 text-left"
+          >
+            {t('wishlist.settings')}
+            <span aria-hidden="true" className="text-muted">
+              {showSettings ? '▾' : '▸'}
+            </span>
+          </button>
+        </h2>
         {showSettings && (
           <div className="px-6 pb-6">
             <WishlistForm
