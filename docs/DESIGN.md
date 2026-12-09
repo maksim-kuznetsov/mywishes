@@ -140,6 +140,8 @@ mywishes/
 - i18next + react-i18next (ru/en), `Intl.*` для форматирования
 - next-themes (light/dark/system) + пресеты оформления вишлиста
 - qrcode.react (QR публичной ссылки)
+- PWA: установка на домашний экран, офлайн-оболочка, управляемое обновление,
+  безопасные зоны *(2026-12-09, см. `docs/superpowers/specs/2026-12-09-pwa-design.md`)*
 
 **Инфра / тесты**
 - Docker multi-stage; SPA-статика раздаётся nginx (или из `wwwroot` API)
