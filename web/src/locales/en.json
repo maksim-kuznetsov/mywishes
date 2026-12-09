@@ -183,5 +183,10 @@
     "themeLight": "Light",
     "themeDark": "Dark",
     "themeSystem": "System"
+  },
+  "pwa": {
+    "offlineTitle": "No internet connection",
+    "offlineText": "Check your connection and try again.",
+    "offlineRetry": "Retry"
   }
 }
