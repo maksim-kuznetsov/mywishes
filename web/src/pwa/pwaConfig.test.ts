@@ -49,4 +49,14 @@ describe('Конфигурация PWA', () => {
     expect(html).toContain('/pwa/apple-touch-icon-180x180.png')
     expect(html).toContain('viewport-fit=cover')
   })
+
+  it('учитывает безопасные зоны и высоту мобильного окна', () => {
+    const css = read('web/src/index.css')
+
+    expect(css).toContain('--safe-area-top: env(safe-area-inset-top, 0px)')
+    expect(css).toContain('--safe-area-right: env(safe-area-inset-right, 0px)')
+    expect(css).toContain('--safe-area-bottom: env(safe-area-inset-bottom, 0px)')
+    expect(css).toContain('--safe-area-left: env(safe-area-inset-left, 0px)')
+    expect(css).toContain('100dvh')
+  })
 })

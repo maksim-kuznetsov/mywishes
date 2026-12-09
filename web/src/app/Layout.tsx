@@ -20,7 +20,7 @@ export function Layout() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="app-shell flex flex-col">
       <header className="border-b border-border bg-card/60 backdrop-blur">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-3">
           <Link to="/" className="flex items-center gap-2 font-semibold">
