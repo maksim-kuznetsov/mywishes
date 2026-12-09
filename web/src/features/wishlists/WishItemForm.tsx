@@ -136,103 +136,110 @@ export function WishItemForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3" noValidate>
-      <div className="flex flex-col gap-1 text-sm">
-        <label className="flex flex-col gap-1">
-          <span>{t('items.url')}</span>
-          <input
-            className={fieldClass}
-            {...register('url', { onChange: () => setResolveMessage(null) })}
-            onPaste={onUrlPaste}
-          />
-        </label>
-        {errors.url && (
-          <span className="text-xs text-accent">{errors.url.message ?? t('errors.validation_failed')}</span>
-        )}
-        {!resolveHidden && (
-          <>
-            <button
-              type="button"
-              onClick={() => void onResolve()}
-              disabled={resolving || isSubmitting || !url?.trim()}
-              className="self-start rounded-app border border-border px-3 py-2 text-sm hover:bg-border/50 disabled:opacity-50"
-            >
-              {resolving ? t('items.resolving') : t('items.resolve')}
-            </button>
-            {resolveMessage && (
-              <p
-                className={`text-xs ${
-                  resolveMessage.kind === 'otherCurrency' ? 'text-muted' : 'text-accent'
-                }`}
+      <div className="rounded-app border border-border p-3">
+        <p className="mb-2 text-xs font-medium text-muted">{t('items.byLink')}</p>
+        <div className="flex flex-col gap-1 text-sm">
+          <label className="flex flex-col gap-1">
+            <span>{t('items.url')}</span>
+            <input
+              className={fieldClass}
+              {...register('url', { onChange: () => setResolveMessage(null) })}
+              onPaste={onUrlPaste}
+            />
+          </label>
+          {errors.url && (
+            <span className="text-xs text-accent">{errors.url.message ?? t('errors.validation_failed')}</span>
+          )}
+          {!resolveHidden && (
+            <>
+              <button
+                type="button"
+                onClick={() => void onResolve()}
+                disabled={resolving || isSubmitting || !url?.trim()}
+                className="self-start rounded-app bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
               >
-                {resolveMessage.text}
-              </p>
-            )}
-          </>
-        )}
+                {resolving ? t('items.resolving') : t('items.resolve')}
+              </button>
+              {resolveMessage && (
+                <p
+                  className={`text-xs ${
+                    resolveMessage.kind === 'otherCurrency' ? 'text-muted' : 'text-accent'
+                  }`}
+                >
+                  {resolveMessage.text}
+                </p>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
-      <label className="flex flex-col gap-1 text-sm">
-        <span>{t('items.title')}</span>
-        <input className={fieldClass} {...register('title')} />
-        {errors.title && (
-          <span className="text-xs text-accent">{errors.title.message ?? t('errors.validation_failed')}</span>
-        )}
-      </label>
+      <div className="flex flex-col gap-3 rounded-app border border-border p-3">
+        <p className="text-xs font-medium text-muted">{t('items.manual')}</p>
 
-      <label className="flex flex-col gap-1 text-sm">
-        <span>{t('items.description')}</span>
-        <textarea rows={2} className={fieldClass} {...register('description')} />
-        {errors.description && (
-          <span className="text-xs text-accent">
-            {errors.description.message ?? t('errors.validation_failed')}
-          </span>
-        )}
-      </label>
-
-      <label className="flex flex-col gap-1 text-sm">
-        <span>{t('items.price')}</span>
-        <input inputMode="decimal" className={fieldClass} {...register('price')} />
-        {errors.price && (
-          <span className="text-xs text-accent">{errors.price.message ?? t('errors.validation_failed')}</span>
-        )}
-      </label>
-
-      <label className="flex flex-col gap-1 text-sm">
-        <span>{t('items.imageUrl')}</span>
-        <input className={fieldClass} {...register('imageUrl')} />
-        {errors.imageUrl && (
-          <span className="text-xs text-accent">
-            {errors.imageUrl.message ?? t('errors.validation_failed')}
-          </span>
-        )}
-      </label>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="cursor-pointer rounded-app border border-border px-3 py-2 text-sm hover:bg-border/50">
-          {t('items.upload')}
-          <input
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/gif"
-            className="hidden"
-            onChange={(event) => void onFileChange(event)}
-            disabled={uploading}
-          />
+        <label className="flex flex-col gap-1 text-sm">
+          <span>{t('items.title')}</span>
+          <input className={fieldClass} {...register('title')} />
+          {errors.title && (
+            <span className="text-xs text-accent">{errors.title.message ?? t('errors.validation_failed')}</span>
+          )}
         </label>
-        {uploading && <span className="text-xs text-muted">{t('items.uploading')}</span>}
-        {imageUrl && <img src={imageUrl} alt="" className="h-16 w-16 rounded-app object-cover" />}
-      </div>
-      {uploadError && <p className="text-xs text-accent">{uploadError}</p>}
 
-      <label className="flex flex-col gap-1 text-sm">
-        <span>{t('items.priority')}</span>
-        <select className={fieldClass} {...register('priority')}>
-          {priorities.map((priority) => (
-            <option key={priority} value={priority}>
-              {t(`priorities.${priority}`)}
-            </option>
-          ))}
-        </select>
-      </label>
+        <label className="flex flex-col gap-1 text-sm">
+          <span>{t('items.description')}</span>
+          <textarea rows={2} className={fieldClass} {...register('description')} />
+          {errors.description && (
+            <span className="text-xs text-accent">
+              {errors.description.message ?? t('errors.validation_failed')}
+            </span>
+          )}
+        </label>
+
+        <label className="flex flex-col gap-1 text-sm">
+          <span>{t('items.price')}</span>
+          <input inputMode="decimal" className={fieldClass} {...register('price')} />
+          {errors.price && (
+            <span className="text-xs text-accent">{errors.price.message ?? t('errors.validation_failed')}</span>
+          )}
+        </label>
+
+        <label className="flex flex-col gap-1 text-sm">
+          <span>{t('items.imageUrl')}</span>
+          <input className={fieldClass} {...register('imageUrl')} />
+          {errors.imageUrl && (
+            <span className="text-xs text-accent">
+              {errors.imageUrl.message ?? t('errors.validation_failed')}
+            </span>
+          )}
+        </label>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="cursor-pointer rounded-app border border-border px-3 py-2 text-sm hover:bg-border/50">
+            {t('items.upload')}
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              className="hidden"
+              onChange={(event) => void onFileChange(event)}
+              disabled={uploading}
+            />
+          </label>
+          {uploading && <span className="text-xs text-muted">{t('items.uploading')}</span>}
+          {imageUrl && <img src={imageUrl} alt="" className="h-16 w-16 rounded-app object-cover" />}
+        </div>
+        {uploadError && <p className="text-xs text-accent">{uploadError}</p>}
+
+        <label className="flex flex-col gap-1 text-sm">
+          <span>{t('items.priority')}</span>
+          <select className={fieldClass} {...register('priority')}>
+            {priorities.map((priority) => (
+              <option key={priority} value={priority}>
+                {t(`priorities.${priority}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
 
       {error && (
         <p className="rounded-app border border-accent/40 bg-accent/10 px-3 py-2 text-xs text-accent">

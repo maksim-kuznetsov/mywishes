@@ -81,6 +81,8 @@
     "title": "Title",
     "description": "Description",
     "url": "Product link",
+    "byLink": "By link",
+    "manual": "Manually",
     "resolve": "Fetch details",
     "resolving": "Fetching…",
     "resolveEmpty": "Couldn't fetch — fill in manually",
