@@ -83,6 +83,40 @@ public class ProductResolverTests
     }
 
     [Fact]
+    public async Task Avito_fetches_page_with_crawler_ua_and_parses_opengraph()
+    {
+        var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("<meta property=\"og:title\" content=\"Аквариум\">")
+        });
+        var client = Client(handler);
+        // Как в проде: у клиента глобальный браузерный UA — Авито отдаёт OG только краулерному UA.
+        client.DefaultRequestHeaders.UserAgent.ParseAdd(
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
+        var resolver = new AvitoResolver(client);
+
+        var info = await resolver.ResolveAsync("8580821513", new Uri("https://www.avito.ru/chelyabinsk/akvarium/akvarium_dlya_rybok_malenkiy_45l_8580821513"), default);
+
+        Assert.NotNull(info);
+        Assert.Equal("Аквариум", info!.Title);
+        // Авито отдаёт OpenGraph краулерному UA; браузерный → 429.
+        Assert.Contains("WhatsApp", handler.LastUserAgent!, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Mozilla", handler.LastUserAgent!, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Avito_returns_null_on_antibot_status()
+    {
+        var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.TooManyRequests)
+        {
+            Content = new StringContent("blocked")
+        });
+        var resolver = new AvitoResolver(Client(handler));
+
+        Assert.Null(await resolver.ResolveAsync("1", new Uri("https://www.avito.ru/moskva/x_1"), default));
+    }
+
+    [Fact]
     public async Task Adapter_returns_null_on_captcha_status()
     {
         var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.Forbidden)
@@ -215,6 +249,7 @@ public class ProductResolverTests
         Assert.Equal(Marketplace.Wildberries, new WildberriesResolver(http).Marketplace);
         Assert.Equal(Marketplace.Ozon, new OzonResolver(http).Marketplace);
         Assert.Equal(Marketplace.YandexMarket, new YandexMarketResolver(http).Marketplace);
+        Assert.Equal(Marketplace.Avito, new AvitoResolver(http).Marketplace);
     }
 
     [Fact]

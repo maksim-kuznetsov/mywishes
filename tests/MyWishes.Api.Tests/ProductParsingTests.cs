@@ -55,4 +55,27 @@ public class ProductParsingTests
         => Assert.Equal(
             "https://basket-10.wbbasket.ru/vol1501/part150129/150129790/images/big/1.webp",
             WildberriesParser.BuildImageUrl(150129790));
+
+    private const string AvitoHtml = """
+        <html><head>
+        <meta property="og:title" content="Аквариум для рыбок 4,5л">
+        <meta property="og:image" content="https://www.avito.ru/img/share/auto/60187995490">
+        <script type="application/ld+json">
+        {"@context":"https://schema.org","@graph":[{"@type":"Product","name":"Аквариум для рыбок 4,5л","sku":"8580821513",
+         "offers":{"@type":"Offer","price":"1400","priceCurrency":"RUB"},
+         "image":["https://www.avito.ru/img/share/auto/60187995490"]}]}
+        </script>
+        </head></html>
+        """;
+
+    [Fact]
+    public void Avito_parses_graph_jsonld()
+    {
+        var info = OpenGraphReader.Parse(AvitoHtml);
+        Assert.NotNull(info);
+        Assert.Equal("Аквариум для рыбок 4,5л", info!.Title);
+        Assert.Equal("https://www.avito.ru/img/share/auto/60187995490", info.ImageUrl);
+        Assert.Equal(1400m, info.Price);
+        Assert.Equal("RUB", info.Currency);
+    }
 }

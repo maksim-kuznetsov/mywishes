@@ -147,6 +147,8 @@ builder.Services.AddSingleton<IProductResolver>(sp =>
     new OzonResolver(sp.GetRequiredService<IHttpClientFactory>().CreateClient("products")));
 builder.Services.AddSingleton<IProductResolver>(sp =>
     new YandexMarketResolver(sp.GetRequiredService<IHttpClientFactory>().CreateClient("products")));
+builder.Services.AddSingleton<IProductResolver>(sp =>
+    new AvitoResolver(sp.GetRequiredService<IHttpClientFactory>().CreateClient("products")));
 builder.Services.AddSingleton<IProductImageStore, ProductImageStore>();
 builder.Services.AddSingleton<MarketplaceResolver>();
 

@@ -158,6 +158,19 @@ public class MarketplaceResolverTests
     }
 
     [Fact]
+    public async Task Rehosts_avito_image_on_allowlisted_host()
+    {
+        var store = new FakeImageStore { Result = "/uploads/2026/12/a.jpg" };
+        var avito = new FakeResolver(Marketplace.Avito, () => new ProductInfo("T", "https://www.avito.ru/img/share/auto/1", null, null));
+        var resolver = Build(store, avito);
+
+        var result = await resolver.ResolveAsync(Marketplace.Avito, "1", new Uri("https://www.avito.ru/moskva/x_1"), default);
+
+        Assert.Equal("/uploads/2026/12/a.jpg", result.ImageUrl);
+        Assert.True(store.Called);
+    }
+
+    [Fact]
     public async Task Keeps_external_image_on_non_allowlisted_host()
     {
         var store = new FakeImageStore { Result = "/uploads/nope.jpg" };
