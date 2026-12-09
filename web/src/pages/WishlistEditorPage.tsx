@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { QRCodeSVG } from 'qrcode.react'
 import { ApiError } from '@/lib/apiClient'
 import { apiErrorMessage } from '@/lib/errorText'
+import { shareLink } from '@/lib/share'
 import { WishlistForm } from '@/features/wishlists/WishlistForm'
 import { WishItemForm } from '@/features/wishlists/WishItemForm'
 import {
@@ -97,13 +98,15 @@ export function WishlistEditorPage() {
     }
   }
 
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(publicUrl(data.slug))
+  const handleShare = async () => {
+    const result = await shareLink({
+      title: data.title,
+      text: t('wishlist.shareText', { title: data.title }),
+      url: publicUrl(data.slug),
+    })
+    if (result === 'copied') {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1500)
-    } catch {
-      setCopied(false)
     }
   }
 
@@ -177,10 +180,10 @@ export function WishlistEditorPage() {
           </code>
           <button
             type="button"
-            onClick={() => void handleCopy()}
+            onClick={() => void handleShare()}
             className="rounded-app border border-border px-3 py-2 text-sm hover:bg-border/50"
           >
-            {copied ? t('wishlist.copied') : t('wishlist.copy')}
+            {copied ? t('wishlist.copied') : t('wishlist.shareAction')}
           </button>
           <button
             type="button"
