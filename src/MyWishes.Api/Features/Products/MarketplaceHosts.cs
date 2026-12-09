@@ -151,6 +151,34 @@ public static partial class MarketplaceHosts
         return false;
     }
 
+    /// <summary>
+    /// Канонический хост маркетплейса. Мобильные поддомены и apex-хосты редиректят,
+    /// а резолверы редиректы не проходят, поэтому фетч идёт по каноническому хосту.
+    /// </summary>
+    public static string CanonicalHost(Marketplace marketplace) => marketplace switch
+    {
+        Marketplace.Wildberries => "www.wildberries.ru",
+        Marketplace.Ozon => "www.ozon.ru",
+        Marketplace.YandexMarket => "market.yandex.ru",
+        Marketplace.Avito => "www.avito.ru",
+        _ => throw new ArgumentOutOfRangeException(nameof(marketplace), marketplace, "Unknown marketplace."),
+    };
+
+    /// <summary>
+    /// Возвращает ссылку с каноническим хостом маркетплейса. Меняется только хост;
+    /// схема, путь и query сохраняются. Канонический хост — из allowlist, периметр не расширяется.
+    /// </summary>
+    public static Uri Canonicalize(Uri source, Marketplace marketplace)
+    {
+        var host = CanonicalHost(marketplace);
+        if (string.Equals(NormalizeHost(source.Host), host, StringComparison.Ordinal))
+        {
+            return source;
+        }
+
+        return new UriBuilder(source) { Host = host }.Uri;
+    }
+
     private static string NormalizeHost(string host) =>
         host.Trim().TrimEnd('.').ToLowerInvariant();
 

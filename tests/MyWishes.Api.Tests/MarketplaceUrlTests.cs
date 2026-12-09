@@ -50,6 +50,18 @@ public class MarketplaceUrlTests
         => Assert.Equal(expected, MarketplaceHosts.IsAllowedHost(host));
 
     [Theory]
+    [InlineData("https://m.avito.ru/moskva/x_123", Marketplace.Avito, "https://www.avito.ru/moskva/x_123")]
+    [InlineData("https://avito.ru/moskva/x_123", Marketplace.Avito, "https://www.avito.ru/moskva/x_123")]
+    [InlineData("https://www.avito.ru/moskva/x_123", Marketplace.Avito, "https://www.avito.ru/moskva/x_123")]
+    [InlineData("https://m.ozon.ru/product/x-1/", Marketplace.Ozon, "https://www.ozon.ru/product/x-1/")]
+    [InlineData("https://ozon.ru/product/x-1/?a=1", Marketplace.Ozon, "https://www.ozon.ru/product/x-1/?a=1")]
+    [InlineData("https://m.market.yandex.ru/product--x/1", Marketplace.YandexMarket, "https://market.yandex.ru/product--x/1")]
+    [InlineData("https://wb.ru/catalog/1/detail.aspx", Marketplace.Wildberries, "https://www.wildberries.ru/catalog/1/detail.aspx")]
+    [InlineData("https://m.wildberries.ru/catalog/1/detail.aspx", Marketplace.Wildberries, "https://www.wildberries.ru/catalog/1/detail.aspx")]
+    public void Canonicalize_maps_mobile_and_apex_to_canonical_host(string url, Marketplace marketplace, string expected)
+        => Assert.Equal(expected, MarketplaceHosts.Canonicalize(new Uri(url), marketplace).AbsoluteUri);
+
+    [Theory]
     [InlineData("127.0.0.1", true)]
     [InlineData("10.0.0.5", true)]
     [InlineData("192.168.1.1", true)]
