@@ -388,3 +388,36 @@ Response 200:
     редакторе списка «Настройки» свёрнуты за кнопку, а «Скопировать» заменено на
     «Поделиться» (`navigator.share` с откатом на clipboard, общий хелпер
     `lib/share.ts`).
+
+## 11. Расширение: Авито (2026-12-09, коммиты `bb77dea`, `e9a9e1f`)
+
+**Решение.** Добавлен четвёртый маркетплейс — **Авито** (`avito.ru`). Авито —
+площадка объявлений, но данные отдаёт тем же способом, что WB/Ozon: страница
+объявления приходит link-preview-краулеру с OpenGraph и JSON-LD `Product`.
+
+**Наблюдения на живых данных (2026-12-09):**
+- Страница объявления с crawler UA (`WhatsApp/…`) → `200`, JSON-LD `@graph` с
+  `Product` (`name`, `offers.price`/`priceCurrency`, `image[]`, `sku`) и `og:title`;
+  браузерный UA → `429` (антибот-страница). Тот же паттерн, что у Ozon (§10 п.14).
+- `og:image` (`https://www.avito.ru/img/share/…`) отдаётся `200 image/jpeg` любому
+  UA; т.к. хост в allowlist, `MarketplaceResolver` пере-хостит её в `/uploads/…`
+  (как у Ozon, §10 п.19).
+
+**Реализация:**
+- `MarketplaceHosts`: `avito.ru` в allowlist; id — хвостовой `_<цифры>` последнего
+  сегмента пути (`…/akvarium_…_45l_8580821513` → `8580821513`). Страницы каталога,
+  поиска и брендов (без хвостового `_<цифры>`) отклоняются как
+  `unsupported_marketplace`.
+- `Marketplace.Avito` → provider `"avito"`.
+- `Resolvers/AvitoResolver` — как `OzonResolver`: GET страницы по ссылке с crawler
+  UA, разбор общим `OpenGraphReader`. Оркестратор и фронтенд не меняются.
+
+**Отдельно рассмотрены и НЕ добавлены (2026-12-09):**
+- **DNS (`dns-shop.ru`)** — закрыт Qrator: страница отдаёт `401` (JS-челлендж)
+  любому UA (браузер, Googlebot, WhatsApp, Telegram); `api.dns-shop.ru/graphql` →
+  `403`, `restapi.dns-shop.ru` → `401`. Рабочего server-side пути нет.
+- **AliExpress (`aliexpress.ru` / `.com`)** — 2 КБ антибот-страница Alibaba
+  (`tmd`/`x5sec`) любому UA, без OpenGraph.
+- Оба не заводятся в allowlist: их ссылки ведут себя как любой незнакомый домен —
+  сообщение «маркетплейс не поддерживается», ссылка при этом остаётся в поле
+  «Ссылка» для ручного ввода (существующее поведение формы, правок не требует).
