@@ -14,12 +14,14 @@ public static partial class MarketplaceHosts
         "wb.ru",
         "ozon.ru",
         "market.yandex.ru",
+        "avito.ru",
     ];
 
     private const string WildberriesDomain = "wildberries.ru";
     private const string WildberriesAltDomain = "wb.ru";
     private const string OzonDomain = "ozon.ru";
     private const string YandexMarketDomain = "market.yandex.ru";
+    private const string AvitoDomain = "avito.ru";
 
     /// <summary>
     /// true только если <paramref name="host"/> равен разрешённому домену или является
@@ -132,6 +134,20 @@ public static partial class MarketplaceHosts
             return true;
         }
 
+        if (IsDomainOrSubdomain(host, AvitoDomain))
+        {
+            // Авито: id объявления — хвостовой `_<цифры>` последнего сегмента пути.
+            var match = AvitoIdRegex().Match(path);
+            if (!match.Success)
+            {
+                return false;
+            }
+
+            marketplace = Marketplace.Avito;
+            productId = match.Groups[1].Value;
+            return true;
+        }
+
         return false;
     }
 
@@ -155,4 +171,8 @@ public static partial class MarketplaceHosts
     // Совпадение только для сегмента пути, состоящего целиком из цифр.
     [GeneratedRegex(@"/(\d+)(?=/|$)", RegexOptions.CultureInvariant)]
     private static partial Regex NumericSegmentRegex();
+
+    // Авито: id объявления — хвостовой `_<цифры>` последнего сегмента пути.
+    [GeneratedRegex(@"_(\d+)/?$", RegexOptions.CultureInvariant)]
+    private static partial Regex AvitoIdRegex();
 }
