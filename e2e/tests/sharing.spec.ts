@@ -84,6 +84,8 @@ test.describe('sharing, guest reservation and surprise protection', () => {
     const settingsSection = page
       .locator('section')
       .filter({ has: page.getByRole('heading', { name: 'Настройки', exact: true }) })
+    // Settings are collapsed by default — expand the disclosure before editing.
+    await settingsSection.getByRole('button', { name: 'Настройки' }).click()
     await settingsSection.getByRole('checkbox').uncheck()
     await settingsSection.getByRole('button', { name: 'Сохранить' }).click()
     await expect(shareSection).toContainText('Занято: 1')
