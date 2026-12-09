@@ -30,6 +30,9 @@ public sealed class MarketplaceResolver(
         Uri source,
         CancellationToken ct)
     {
+        // Мобильные/apex-хосты редиректят, а резолверы редиректы не проходят — фетчим канонический хост.
+        source = MarketplaceHosts.Canonicalize(source, marketplace);
+
         // Ключ — нормализованный source URL, а не productId: у коротких ссылок Ozon
         // (/t/{code}) id общего вида, и разные ссылки давали бы коллизии (§5.3).
         var cacheKey = $"{marketplace}:{source.AbsoluteUri}";

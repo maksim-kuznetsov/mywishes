@@ -11,9 +11,11 @@ public class MarketplaceResolverTests
         public Marketplace Marketplace => marketplace;
         public string UserAgent => "test";
         public int Calls;
+        public Uri? LastSource;
         public Task<ProductInfo?> ResolveAsync(string id, Uri source, CancellationToken ct)
         {
             Calls++;
+            LastSource = source;
             return Task.FromResult(produce());
         }
     }
@@ -109,6 +111,29 @@ public class MarketplaceResolverTests
         await resolver.ResolveAsync(Marketplace.Wildberries, "1", uri, default);
 
         Assert.Equal(1, wb.Calls);
+    }
+
+    [Fact]
+    public async Task Fetches_canonical_host_for_mobile_source()
+    {
+        var avito = new FakeResolver(Marketplace.Avito, () => new ProductInfo("T", null, 1m, "RUB"));
+        var resolver = Build(avito);
+
+        await resolver.ResolveAsync(Marketplace.Avito, "1", new Uri("https://m.avito.ru/moskva/x_1"), default);
+
+        Assert.Equal("www.avito.ru", avito.LastSource!.Host);
+    }
+
+    [Fact]
+    public async Task Mobile_and_desktop_urls_share_cache()
+    {
+        var avito = new FakeResolver(Marketplace.Avito, () => new ProductInfo("T", null, 1m, "RUB"));
+        var resolver = Build(avito);
+
+        await resolver.ResolveAsync(Marketplace.Avito, "1", new Uri("https://m.avito.ru/moskva/x_1"), default);
+        await resolver.ResolveAsync(Marketplace.Avito, "1", new Uri("https://www.avito.ru/moskva/x_1"), default);
+
+        Assert.Equal(1, avito.Calls);
     }
 
     [Fact]
