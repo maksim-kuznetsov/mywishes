@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "pwa:assets": "pwa-assets-generator --preset minimal public/pwa/logo.svg",
+    "check:pwa": "node scripts/check-pwa-build.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },

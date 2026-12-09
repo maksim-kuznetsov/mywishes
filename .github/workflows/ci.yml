@@ -53,6 +53,8 @@ jobs:
         run: npm run lint
       - name: Build
         run: npm run build
+      - name: Check PWA build
+        run: npm run check:pwa
       - name: Build web image
         working-directory: .
         run: docker build -f web/Dockerfile -t mywishes-web:ci .
