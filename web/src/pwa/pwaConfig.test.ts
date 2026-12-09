@@ -59,4 +59,13 @@ describe('Конфигурация PWA', () => {
     expect(css).toContain('--safe-area-left: env(safe-area-inset-left, 0px)')
     expect(css).toContain('100dvh')
   })
+
+  it('отдаёт service worker и манифест без кеширования', () => {
+    const nginx = read('deploy/nginx.conf')
+
+    expect(nginx).toContain('location = /sw.js')
+    expect(nginx).toContain('location = /manifest.webmanifest')
+    expect(nginx).toContain('application/manifest+json')
+    expect(nginx.match(/Cache-Control "no-cache"/g)?.length ?? 0).toBeGreaterThanOrEqual(2)
+  })
 })
