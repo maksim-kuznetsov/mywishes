@@ -59,6 +59,7 @@ export function WishlistEditorPage() {
 
   const [settingsError, setSettingsError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
   const [hideOverride, setHideOverride] = useState<boolean | null>(null)
   const [copied, setCopied] = useState(false)
   const [addingItem, setAddingItem] = useState(false)
@@ -210,23 +211,38 @@ export function WishlistEditorPage() {
         </div>
       </Card>
 
-      <Card title={t('wishlist.settings')}>
-        <WishlistForm
-          defaultValues={toFormValues(data)}
-          submitLabel={saved ? t('wishlist.saved') : t('wishlist.save')}
-          isSubmitting={updateList.isPending}
-          error={settingsError}
-          onSubmit={handleSaveSettings}
-        />
-        <label className="mt-4 flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={hideReservations}
-            onChange={(event) => setHideOverride(event.target.checked)}
-          />
-          <span>{t('wishlist.hideReservations')}</span>
-        </label>
-      </Card>
+      <section className="rounded-app border border-border bg-card">
+        <button
+          type="button"
+          aria-expanded={showSettings}
+          onClick={() => setShowSettings((visible) => !visible)}
+          className="flex w-full items-center justify-between p-6 text-left"
+        >
+          <h2 className="text-lg font-semibold">{t('wishlist.settings')}</h2>
+          <span aria-hidden="true" className="text-muted">
+            {showSettings ? '▾' : '▸'}
+          </span>
+        </button>
+        {showSettings && (
+          <div className="px-6 pb-6">
+            <WishlistForm
+              defaultValues={toFormValues(data)}
+              submitLabel={saved ? t('wishlist.saved') : t('wishlist.save')}
+              isSubmitting={updateList.isPending}
+              error={settingsError}
+              onSubmit={handleSaveSettings}
+            />
+            <label className="mt-4 flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={hideReservations}
+                onChange={(event) => setHideOverride(event.target.checked)}
+              />
+              <span>{t('wishlist.hideReservations')}</span>
+            </label>
+          </div>
+        )}
+      </section>
 
       <Card title={t('wishlist.items')}>
         <div className="flex flex-col gap-4">
