@@ -51,11 +51,20 @@ describe('Состояние PWA', () => {
     expect(installAvailable(getPwaState())).toBe(false)
   })
 
-  it('оставляет установку доступной при отказе в системном окне', async () => {
+  it('считает событие установки использованным после системного окна', async () => {
     captureInstallPrompt(fakeInstallEvent('dismissed'))
 
     await expect(promptInstall()).resolves.toBe('dismissed')
-    expect(installAvailable(getPwaState())).toBe(true)
+    expect(installAvailable(getPwaState())).toBe(false)
+  })
+
+  it('не вызывает системное окно повторно для того же события', async () => {
+    const event = fakeInstallEvent('dismissed')
+    captureInstallPrompt(event)
+
+    await promptInstall()
+    await expect(promptInstall()).resolves.toBe('unavailable')
+    expect(event.prompt).toHaveBeenCalledOnce()
   })
 
   it('скрывает установку до конца сеанса после закрытия предложения', () => {

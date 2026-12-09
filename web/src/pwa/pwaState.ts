@@ -114,9 +114,10 @@ export async function promptInstall(): Promise<InstallPromptResult> {
   await event.prompt()
   const choice = await event.userChoice
 
-  if (choice.outcome === 'accepted') {
-    setState({ installEvent: null })
-  }
+  // prompt() вызывается один раз на событие: считаем его использованным
+  // независимо от выбора (браузер пришлёт новое событие, если приложение
+  // всё ещё устанавливаемо).
+  setState({ installEvent: null })
 
   return choice.outcome
 }
