@@ -187,6 +187,15 @@
   "pwa": {
     "offlineTitle": "No internet connection",
     "offlineText": "Check your connection and try again.",
-    "offlineRetry": "Retry"
+    "offlineRetry": "Retry",
+    "installText": "Install MyWishes on your home screen: it opens without the address bar.",
+    "installAction": "Install app",
+    "installLater": "Not now",
+    "iosHint": "In Safari, tap Share → Add to Home Screen to install the app.",
+    "iosOk": "Got it",
+    "updateText": "A new version of the app is available.",
+    "updateAction": "Update",
+    "updateLater": "Later",
+    "offlineBanner": "No internet connection"
   }
 }

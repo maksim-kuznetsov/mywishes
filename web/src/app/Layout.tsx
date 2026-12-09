@@ -2,12 +2,16 @@ import { Suspense } from 'react'
 import { Link, Outlet } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
+import { PwaInstallPrompt } from '@/components/PwaInstallPrompt'
+import { PwaUpdatePrompt } from '@/components/PwaUpdatePrompt'
 import { ThemeSwitcher } from '@/components/ThemeSwitcher'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { usePwa } from '@/pwa/PwaProvider'
 
 export function Layout() {
   const { t } = useTranslation()
   const { user, isLoading, logout } = useAuth()
+  const { isOnline } = usePwa()
 
   const handleLogout = () => {
     void logout().catch(() => {
@@ -60,6 +64,16 @@ export function Layout() {
           </nav>
         </div>
       </header>
+
+      <div className="mx-auto w-full max-w-5xl space-y-3 px-4 pt-4">
+        {!isOnline && (
+          <div className="rounded-app border border-border bg-card p-3 text-sm">
+            {t('pwa.offlineBanner')}
+          </div>
+        )}
+        <PwaInstallPrompt />
+        <PwaUpdatePrompt />
+      </div>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
         <Suspense fallback={<p className="py-16 text-center text-sm text-muted">{t('common.loading')}</p>}>
