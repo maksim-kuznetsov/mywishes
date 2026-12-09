@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/lib/apiClient'
+import { shareLink } from '@/lib/share'
 import { shopLink } from '@/lib/shopLink'
 import { usePublicWishlist } from '@/features/public/queries'
 import { ReserveControl } from '@/features/reservations/ReserveControl'
@@ -76,21 +77,10 @@ export function PublicWishlistPage() {
   const visibleItems = hideReserved ? data.items.filter((item) => !item.isReserved) : data.items
 
   const handleShare = async () => {
-    const shareUrl = window.location.href
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: data.title, url: shareUrl })
-      } catch {
-        // гость закрыл нативный диалог — ничего не делаем
-      }
-      return
-    }
-    try {
-      await navigator.clipboard.writeText(shareUrl)
+    const result = await shareLink({ title: data.title, url: window.location.href })
+    if (result === 'copied') {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1500)
-    } catch {
-      // нет доступа к буферу обмена — молча выходим
     }
   }
 
